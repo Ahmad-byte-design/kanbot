@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -59,7 +60,7 @@ export function SignupPage() {
           setFieldErrors({ email: error.message });
           return;
         }
-        setFormError(errorMessage(error, 'Could not create your account. Please try again.'));
+        setFormError(errorMessage(error, lt('Could not create your account. Please try again.')));
       },
     });
   };
@@ -70,14 +71,14 @@ export function SignupPage() {
 
   return (
     <AuthLayout
-      eyebrow="Get started"
+      eyebrow={lt('Get started')}
       title={AUTH_MESSAGES.signUpTitle}
       description={AUTH_MESSAGES.signUpDescription}
       footer={
         <p className="text-center text-xs text-muted-foreground">
-          Already have an account?{' '}
+          {lt('Already have an account?')}{' '}
           <Link className={linkClass} to={signInLink}>
-            Sign in
+            {lt('Sign in')}
           </Link>
         </p>
       }
@@ -88,9 +89,9 @@ export function SignupPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <TextField
             id="auth-signup-name"
-            label="Full name"
+            label={lt('Full name')}
             autoComplete="name"
-            placeholder="Ahmad Hasan"
+            placeholder={lt('Ahmad Hasan')}
             value={name}
             onChange={setName}
             error={fieldErrors.name}
@@ -98,7 +99,7 @@ export function SignupPage() {
           />
           <TextField
             id="auth-signup-email"
-            label="Email"
+            label={lt('Email')}
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
@@ -111,19 +112,19 @@ export function SignupPage() {
         <div className="grid gap-3 md:grid-cols-2">
           <PasswordField
             id="auth-signup-password"
-            label="Password"
+            label={lt('Password')}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            placeholder={lt('At least 8 characters')}
             value={password}
             onChange={setPassword}
             error={fieldErrors.password}
-            helperText="Use 8 characters or more."
+            helperText={lt('Use 8 characters or more.')}
           />
           <PasswordField
             id="auth-signup-confirm-password"
-            label="Confirm password"
+            label={lt('Confirm password')}
             autoComplete="new-password"
-            placeholder="Repeat your password"
+            placeholder={lt('Repeat your password')}
             value={confirmPassword}
             onChange={setConfirmPassword}
             error={fieldErrors.confirmPassword}
@@ -131,11 +132,11 @@ export function SignupPage() {
         </div>
 
         <Button type="submit" fullWidth loading={signup.isPending}>
-          {signup.isPending ? 'Creating account…' : 'Create account'}
+          {signup.isPending ? lt('Creating account…') : lt('Create account')}
         </Button>
 
         <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-          By creating an account you agree to keep your sprint board kind and your standups short.
+          {lt('By creating an account you agree to keep your sprint board kind and your standups short.')}
         </p>
       </form>
     </AuthLayout>

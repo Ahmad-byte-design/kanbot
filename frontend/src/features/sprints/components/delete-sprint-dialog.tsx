@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../components/ui';
 import { errorMessage } from '../../../services/client';
@@ -35,7 +36,7 @@ export function DeleteSprintDialog({ projectId, sprint, onClose }: DeleteSprintD
       onConfirm={() => void handleConfirm()}
       title={`${SPRINT_MESSAGES.deleteTitle} “${sprint.name}”?`}
       description={SPRINT_MESSAGES.deleteWarning}
-      confirmLabel="Delete sprint"
+      confirmLabel={lt('Delete sprint')}
       loading={deleteSprint.isPending}
       error={error}
     />

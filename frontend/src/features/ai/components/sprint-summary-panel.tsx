@@ -9,13 +9,19 @@ import { SummaryContent } from './summary-content';
 interface SprintSummaryPanelProps {
   projectId: string;
   sprint: Sprint;
+  /** Group members can read a saved summary but not generate or regenerate it. */
+  canManage?: boolean;
 }
 
 /**
  * AI-4 on the report page: show the saved summary when there is one, otherwise
  * offer to write it. Regenerating replaces the saved summary on the server.
  */
-export function SprintSummaryPanel({ projectId, sprint }: SprintSummaryPanelProps) {
+export function SprintSummaryPanel({
+  projectId,
+  sprint,
+  canManage = true,
+}: SprintSummaryPanelProps) {
   const summarize = useSummarizeSprint(projectId);
   const generated =
     summarize.data && summarize.data.sprint.id === sprint.id
@@ -25,6 +31,7 @@ export function SprintSummaryPanel({ projectId, sprint }: SprintSummaryPanelProp
   const pending = summarize.isPending;
 
   if (sprint.status === 'planned') return null;
+  if (!summary && !canManage) return null;
 
   return (
     <section
@@ -54,7 +61,7 @@ export function SprintSummaryPanel({ projectId, sprint }: SprintSummaryPanelProp
           <SummaryContent
             summary={summary}
             regenerating={pending}
-            onRegenerate={() => summarize.mutate(sprint.id)}
+            onRegenerate={canManage ? () => summarize.mutate(sprint.id) : undefined}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-3">

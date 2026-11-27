@@ -1,5 +1,6 @@
-import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { lt } from '../../../i18n';
+import { motion, useReducedMotion } from 'framer-motion';
+import { useMemo, useRef, useState } from 'react';
 import type { DragEvent } from 'react';
 import { Alert } from '../../../components/ui';
 import { errorMessage } from '../../../services/client';
@@ -7,15 +8,19 @@ import type { SprintBoardResponse, Todo, TodoStatus } from '../../../types/api';
 import { TODO_MESSAGES } from '../../backlog/constants/backlog.constants';
 import { useProjectStatuses } from '../../projects/context/project-statuses-context';
 import { STATUS_DOT_CLASS } from '../../projects/lib/status-meta';
+import { useUpdateTodoStatus } from '../../backlog/hooks/use-update-todo-status';
 import { useMoveBoardTodo } from '../hooks/use-move-board-todo';
-import { boardDropPosition } from '../lib/sprint-meta';
+import { boardDropPosition, revealDelta } from '../lib/sprint-meta';
 import { SprintBoardCard } from './sprint-board-card';
 
 interface SprintBoardProps {
   projectId: string;
   sprintId: string;
   board: SprintBoardResponse;
+  /** Group members may only change status; reordering stays owner-only. */
+  canManage?: boolean;
   onOpen: (todo: Todo) => void;
+  onAnalysis: (todo: Todo) => void;
 }
 
 /**
@@ -25,9 +30,19 @@ interface SprintBoardProps {
  * the target `status` and a position inside that column. The optimistic update
  * lives in `useMoveBoardTodo`; this component only decides the target index.
  */
-export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardProps) {
+export function SprintBoard({
+  projectId,
+  sprintId,
+  board,
+  canManage = true,
+  onOpen,
+  onAnalysis,
+}: SprintBoardProps) {
   const statuses = useProjectStatuses();
   const moveTodo = useMoveBoardTodo(projectId, sprintId);
+  const updateStatus = useUpdateTodoStatus(projectId);
+  const reducedMotion = useReducedMotion();
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [overColumn, setOverColumn] = useState<TodoStatus | null>(null);
@@ -47,13 +62,58 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
     setOverColumn(null);
   }
 
+  /**
+   * Keep the destination column in view after a move. Dragging already
+   * auto-scrolls near the edges, but a menu move can otherwise send a card to
+   * a column the user cannot see. Only the board scroller moves; the page
+   * itself never scrolls.
+   */
+  function revealColumn(status: TodoStatus) {
+    requestAnimationFrame(() => {
+      const scroller = scrollerRef.current;
+      if (!scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+
+      const column = Array.from(
+        scroller.querySelectorAll<HTMLElement>('[data-board-status]'),
+      ).find((element) => element.dataset.boardStatus === status);
+      if (!column || typeof scroller.scrollTo !== 'function') return;
+
+      const delta = revealDelta(
+        scroller.getBoundingClientRect(),
+        column.getBoundingClientRect(),
+      );
+      if (delta === 0) return;
+
+      scroller.scrollTo({
+        left: scroller.scrollLeft + delta,
+        behavior: reducedMotion ? 'auto' : 'smooth',
+      });
+    });
+  }
+
   function move(todo: Todo, status: TodoStatus, position: number) {
+    if (!canManage) {
+      // Members have no order control: the server appends the todo to the end
+      // of the target status column through the strict status endpoint.
+      if (todo.status === status) return;
+      updateStatus.mutate({ todo, status });
+      clearDrag();
+      revealColumn(status);
+      return;
+    }
+
     moveTodo.mutate({ todoId: todo.id, status, position });
     clearDrag();
+    revealColumn(status);
   }
 
   function handleCardDrop(target: Todo) {
     if (!dragging || dragging.id === target.id) {
+      clearDrag();
+      return;
+    }
+
+    if (!canManage && dragging.status === target.status) {
       clearDrag();
       return;
     }
@@ -72,6 +132,11 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
       return;
     }
 
+    if (!canManage && dragging.status === status) {
+      clearDrag();
+      return;
+    }
+
     move(dragging, status, boardDropPosition(board.columns, dragging.id, status));
   }
 
@@ -86,16 +151,27 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
         <div className="mb-3">
           <Alert
             variant="error"
-            message={`Could not move the card. ${errorMessage(moveTodo.error)}`}
+            message={lt('Could not move the card. {error}', { error: errorMessage(moveTodo.error) })}
             onClose={() => moveTodo.reset()}
           />
         </div>
       ) : null}
 
+      {updateStatus.error ? (
+        <div className="mb-3">
+          <Alert
+            variant="error"
+            message={lt('Could not change the status. {error}', { error: errorMessage(updateStatus.error) })}
+            onClose={() => updateStatus.reset()}
+          />
+        </div>
+      ) : null}
+
       <div
+        ref={scrollerRef}
         role="region"
-        aria-label="Sprint board"
-        className="grid grid-flow-col auto-cols-[minmax(15rem,1fr)] gap-2.5 overflow-x-auto pb-2 lg:grid-flow-row lg:auto-cols-auto lg:grid-cols-4 lg:overflow-visible"
+        aria-label={lt('Sprint board')}
+        className="flex gap-2.5 overflow-x-auto pb-2"
       >
         {statuses.map((status, index) => {
           const columnTodos = board.columns[status.id] ?? [];
@@ -106,12 +182,15 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
           return (
             <motion.section
               key={status.id}
-              aria-label={`${status.name} column`}
+              data-board-status={status.id}
+              aria-label={lt('{name} column', { name: status.name })}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22, delay: index * 0.035, ease: [0.22, 1, 0.36, 1] }}
               className={[
-                'relative flex min-h-[15rem] flex-col overflow-hidden rounded-lg border bg-muted/30 transition-colors',
+                // One full column on phones, two on tablets and four on desktop.
+                // Statuses beyond that stay reachable by scrolling horizontally.
+                'relative flex min-h-[15rem] w-full min-w-0 shrink-0 grow-0 flex-col overflow-hidden rounded-lg border bg-muted/30 transition-colors sm:w-[calc(50%-0.3125rem)] sm:grow lg:w-[calc(25%-0.46875rem)]',
                 isDropColumn ? 'border-primary/50 bg-primary/[0.03]' : 'border-border',
               ].join(' ')}
             >
@@ -136,14 +215,14 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
 
                 <span
                   className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground"
-                  title={`${points} story points`}
+                  title={lt('{points} story points', { points })}
                 >
-                  {points} pts
+                  {points} {lt('pts')}
                 </span>
               </header>
 
               <ul
-                aria-label={`${status.name} todos`}
+                aria-label={lt('{name} todos', { name: status.name })}
                 onDragOver={(event) => {
                   if (!draggingId) return;
                   event.preventDefault();
@@ -164,7 +243,9 @@ export function SprintBoard({ projectId, sprintId, board, onOpen }: SprintBoardP
                     isLast={index === columnTodos.length - 1}
                     dragging={draggingId === todo.id}
                     dropTarget={overId === todo.id && draggingId !== todo.id}
+                    canManage={canManage}
                     onOpen={onOpen}
+                    onAnalysis={onAnalysis}
                     onMoveTop={(item) => move(item, status.id, 0)}
                     onMoveBottom={(item) => move(item, status.id, columnTodos.length - 1)}
                     onMoveToStatus={changeStatus}

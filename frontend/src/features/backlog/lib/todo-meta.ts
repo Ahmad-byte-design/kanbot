@@ -1,5 +1,35 @@
-import { TODO_STATUSES, type Sprint, type Todo, type TodoStatus } from '../../../types/api';
+import type { Sprint, Todo, TodoSubtask } from '../../../types/api';
+import { markdownToPlainText } from '../../../lib/rich-text';
 import type { TodoFilters, TodoFormValues } from '../types/todo.types';
+
+let nextSubtaskId = 0;
+
+/** Legacy rows may not have a checklist; always render an array. */
+export function todoSubtasks(todo: Todo): TodoSubtask[] {
+  return todo.subtasks ?? [];
+}
+
+/** A blank checklist row for the editor (its id is local until the server saves). */
+export function newSubtask(title = ''): TodoSubtask {
+  nextSubtaskId += 1;
+  return { id: `subtask-${nextSubtaskId}`, title, done: false };
+}
+
+/** Drops blank rows and trims titles before validation or saving. */
+export function cleanSubtasks(subtasks: TodoSubtask[]): TodoSubtask[] {
+  return subtasks
+    .map((subtask) => ({ ...subtask, title: subtask.title.trim() }))
+    .filter((subtask) => subtask.title.length > 0);
+}
+
+/** Stable comparison that ignores local-only ids and still-blank rows. */
+export function subtasksSignature(subtasks: TodoSubtask[]): string {
+  return JSON.stringify(
+    subtasks
+      .map(({ title, done }) => [title.trim(), done] as const)
+      .filter(([title]) => title.length > 0),
+  );
+}
 
 /** Sum of story points, treating "no estimate" as 0. */
 export function totalPoints(todos: Todo[]): number {
@@ -14,7 +44,7 @@ export function todoMatches(todo: Todo, filters: TodoFilters): boolean {
   const search = filters.search.trim().toLowerCase();
   if (!search) return true;
 
-  return [todo.key, todo.title, todo.description, ...todo.labels].some((field) =>
+  return [todo.key, todo.title, markdownToPlainText(todo.description), ...todo.labels].some((field) =>
     field.toLowerCase().includes(search),
   );
 }
@@ -50,46 +80,6 @@ export function dropPosition(todos: Todo[], draggedId: string, overId: string): 
   return from < over ? over - 1 : over;
 }
 
-/**
- * Splits the backlog into status columns without re-sorting, so the global
- * backlog order survives inside every column. Pass the project's own status
- * ids so custom columns get a bucket too.
- */
-export function groupByStatus(
-  todos: Todo[],
-  statuses: readonly string[] = TODO_STATUSES,
-): Record<TodoStatus, Todo[]> {
-  const columns: Record<string, Todo[]> = {};
-  for (const status of statuses) columns[status] = [];
-
-  for (const todo of todos) (columns[todo.status] ??= []).push(todo);
-
-  return columns;
-}
-
-/**
- * Position, in the list without this todo, that puts it at the top or bottom
- * of its own status column. The backlog is one global list, so the column edge
- * has to be translated into a backlog index before calling /todos/:id/move.
- */
-export function columnEdgePosition(
-  todos: Todo[],
-  todoId: string,
-  edge: 'top' | 'bottom',
-): number {
-  const current = todos.find((todo) => todo.id === todoId);
-  if (!current) return 0;
-
-  const others = todos.filter((todo) => todo.id !== todoId);
-  const column = others.filter((todo) => todo.status === current.status);
-  if (column.length === 0) return others.length;
-
-  if (edge === 'top') return others.findIndex((todo) => todo.id === column[0]!.id);
-
-  const last = column[column.length - 1]!;
-  return others.findIndex((todo) => todo.id === last.id) + 1;
-}
-
 export function toTodoFormValues(todo: Todo): TodoFormValues {
   return {
     title: todo.title,
@@ -99,6 +89,7 @@ export function toTodoFormValues(todo: Todo): TodoFormValues {
     priority: todo.priority,
     storyPoints: todo.storyPoints === null ? '' : String(todo.storyPoints),
     labels: todo.labels.join(', '),
+    subtasks: todoSubtasks(todo).map((subtask) => ({ ...subtask })),
     dueDate: todo.dueDate ?? '',
     sprintId: todo.sprintId ?? '',
   };
@@ -114,6 +105,7 @@ export function isTodoFormDirty(initial: TodoFormValues, current: TodoFormValues
     initial.priority !== current.priority ||
     initial.storyPoints !== current.storyPoints ||
     initial.labels !== current.labels ||
+    subtasksSignature(initial.subtasks) !== subtasksSignature(current.subtasks) ||
     initial.dueDate !== current.dueDate ||
     initial.sprintId !== current.sprintId
   );

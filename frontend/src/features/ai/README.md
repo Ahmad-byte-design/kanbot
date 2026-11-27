@@ -59,8 +59,8 @@ close the drawer and open a dialog without stacked focus traps.
 
 ## Generate todos (AI-2)
 
-1. The user describes a feature and optionally asks for `1`–`10` drafts
-   (default `5`).
+1. The user describes a feature. The assistant decides how many drafts the
+   request needs — there is no fixed count.
 2. **Generate** calls `POST /projects/:id/ai/generate-todos`; nothing is saved.
 3. Drafts appear checked by default with an editable title, type, priority and
    story points. Each can be unchecked or removed.
@@ -118,7 +118,7 @@ todo updates the total immediately.
 |---|---|---|
 | `GET /ai/status` | — | `{ mode: 'mock' \| 'ai', model: string \| null }` |
 | `POST /projects/:id/ai/chat` | `{ messages: ChatMessage[] }` | `{ message, source }` |
-| `POST /projects/:id/ai/generate-todos` | `{ prompt, count }` | `{ todos: DraftTodo[], source }` |
+| `POST /projects/:id/ai/generate-todos` | `{ prompt }` | `{ todos: DraftTodo[], source }` |
 | `POST /projects/:id/ai/plan-sprint` | `{ capacity, focus? }` | `{ goal, todoIds, totalPoints, reasoning, source }` |
 | `POST /projects/:id/todos/bulk` | `{ todos: CreateTodoRequest[] }` | `201 { todos }` |
 | `POST /sprints/:id/ai/summary` | — | `{ sprint, summary }` |

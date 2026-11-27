@@ -24,7 +24,7 @@ route also highlights "Sprints", because it is part of the archive.
 | SPR-2 | `SprintFormDialog` (edit) and `DeleteSprintDialog` (confirm; todos return to the backlog) |
 | SPR-3 | `StartSprintDialog`; `useStartSprint`; disabled start button with an explanation while another sprint runs |
 | SPR-4 | `pages/project-board-page.tsx`, `SprintBoardHeader`, `SprintBoard`, `SprintBoardCard`, `SprintBoardEmptyState` |
-| SPR-5 | `SprintBoard` drag handlers, `useMoveBoardTodo`, `moveBoardTodo`, `boardDropPosition`, `SprintBoardCardMenu` |
+| SPR-5 | `SprintBoard` drag handlers, `useMoveBoardTodo`, `moveBoardTodo`, `boardDropPosition`, `revealDelta`, `SprintBoardCardMenu` |
 | SPR-6 | `CompleteSprintDialog`; `useCompleteSprint`; navigation to the report |
 | SPR-7 | `pages/project-sprints-page.tsx`, `SprintHistoryCard`, `pages/sprint-detail-page.tsx` |
 
@@ -42,6 +42,12 @@ route also highlights "Sprints", because it is part of the archive.
   removed from its source column, the target column is inserted into at
   `position`, and both columns are renumbered `0..n-1`. `boardDropPosition`
   accounts for the removal when the drop stays in the same column.
+- **Board scroll.** The board can show 4 / 2 / 1 columns at large / medium /
+  small widths and scrolls horizontally when a project has more statuses.
+  Dragging near an edge uses the browser's native auto-scroll; after any move,
+  `revealDelta` scrolls the destination column into view with the smallest
+  possible horizontal delta. Only the board scroller moves, never the page, and
+  the same physical maths works in RTL.
 - **Completion.** Unfinished todos move to the backlog (default) or a planned
   sprint. The server snapshots the final numbers into `completedStats`, which
   the report prefers over live stats; `carriedOver` records the unfinished

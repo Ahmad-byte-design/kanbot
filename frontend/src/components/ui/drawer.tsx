@@ -1,3 +1,4 @@
+import { lt } from '../../i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -103,7 +104,7 @@ export function Drawer({
           <motion.button
             type="button"
             tabIndex={-1}
-            aria-label="Close assistant"
+            aria-label={lt('Close assistant')}
             className="absolute inset-0 cursor-default bg-overlay backdrop-blur-[2px]"
             onClick={onClose}
             initial={reducedMotion ? false : { opacity: 0 }}
@@ -143,7 +144,7 @@ export function Drawer({
                   type="button"
                   className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
                   onClick={onClose}
-                  aria-label="Close"
+                  aria-label={lt('Close')}
                 >
                   <X size={15} strokeWidth={2.2} aria-hidden="true" />
                 </button>

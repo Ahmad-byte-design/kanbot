@@ -1,4 +1,6 @@
-export function FullPageLoader({ label = 'Loading…' }: { label?: string }) {
+import { lt } from '../../../i18n';
+
+export function FullPageLoader({ label = lt('Loading…') }: { label?: string }) {
   return (
     <div className="grid min-h-svh place-items-center bg-background px-6" role="status" aria-live="polite">
       <div className="flex flex-col items-center gap-4 text-center">

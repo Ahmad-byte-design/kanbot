@@ -4,8 +4,12 @@ export { projectKeys } from './query-keys';
 export { ProjectIndexPage } from './pages/project-index-page';
 export { ProjectsPage } from './pages/projects-page';
 export { ProjectStatusesPage } from './pages/project-statuses-page';
+export { ProjectMembersPage } from './pages/project-members-page';
+export { ProjectSettingsPage } from './pages/project-settings-page';
 
 export { DeleteProjectDialog } from './components/delete-project-dialog';
+export { AddProjectMemberButton } from './components/add-project-member-button';
+export { AddProjectMemberDialog } from './components/add-project-member-dialog';
 export { ProjectGlyph } from './components/project-glyph';
 export { ProjectCard } from './components/project-card';
 export { ProjectEmptyState } from './components/project-empty-state';
@@ -19,9 +23,12 @@ export { ProjectWorkspaceHeader } from './components/project-workspace-header';
 export { ProjectsSkeleton, ProjectWorkspaceSkeleton } from './components/projects-skeleton';
 
 export { useBackgroundUrl, useBackgrounds } from './hooks/use-backgrounds';
+export { useAddProjectMember } from './hooks/use-add-project-member';
 export { useCreateProject } from './hooks/use-create-project';
 export { useDeleteProject } from './hooks/use-delete-project';
 export { useProject } from './hooks/use-project';
+export { useProjectMembers } from './hooks/use-project-members';
+export { useRemoveProjectMember } from './hooks/use-remove-project-member';
 export { useProjectStatuses } from './context/project-statuses-context';
 export { useCreateStatus, useDeleteStatus, useUpdateStatus } from './hooks/use-project-statuses';
 export { useProjects } from './hooks/use-projects';

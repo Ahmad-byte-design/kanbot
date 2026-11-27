@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -48,20 +49,20 @@ export function LoginPage() {
     setFormError(null);
     login.mutate(result.data, {
       onSuccess: () => navigate(redirectTo, { replace: true }),
-      onError: (error) => setFormError(errorMessage(error, 'Incorrect email or password.')),
+      onError: (error) => setFormError(errorMessage(error, lt('Incorrect email or password.'))),
     });
   };
 
   return (
     <AuthLayout
-      eyebrow="Sign in"
+      eyebrow={lt('Sign in')}
       title={AUTH_MESSAGES.signInTitle}
       description={AUTH_MESSAGES.signInDescription}
       footer={
         <p className="text-center text-xs text-muted-foreground">
-          New to Kanbot?{' '}
+          {lt('New to Kanbot?')}{' '}
           <Link className={linkClass} to={AUTH_ROUTES.register}>
-            Create an account
+            {lt('Create an account')}
           </Link>
         </p>
       }
@@ -74,7 +75,7 @@ export function LoginPage() {
 
         <TextField
           id="auth-login-email"
-          label="Email"
+          label={lt('Email')}
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
@@ -85,21 +86,21 @@ export function LoginPage() {
         />
         <PasswordField
           id="auth-login-password"
-          label="Password"
+          label={lt('Password')}
           autoComplete="current-password"
-          placeholder="Enter your password"
+          placeholder={lt('Enter your password')}
           value={password}
           onChange={setPassword}
           error={fieldErrors.password}
         />
 
         <Button type="submit" fullWidth loading={login.isPending}>
-          {login.isPending ? 'Signing in…' : 'Sign in'}
+          {login.isPending ? lt('Signing in…') : lt('Sign in')}
         </Button>
 
         <div className="rounded-md border border-dashed border-border bg-muted/60 p-3 text-center text-[11px] text-muted-foreground">
-          <p className="font-medium text-foreground">Just exploring?</p>
-          <p className="mt-1">Use the seeded demo account.</p>
+          <p className="font-medium text-foreground">{lt('Just exploring?')}</p>
+          <p className="mt-1">{lt('Use the seeded demo account.')}</p>
           <button
             type="button"
             className="mt-2 font-semibold text-primary underline-offset-4 hover:underline"
@@ -110,7 +111,7 @@ export function LoginPage() {
               setFieldErrors({});
             }}
           >
-            Fill demo credentials
+            {lt('Fill demo credentials')}
           </button>
         </div>
       </form>

@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, Button, Modal, TextField, TextareaField } from '../../../components/ui';
@@ -52,7 +53,7 @@ export function ProjectFormDialog({ mode, project, onClose }: ProjectFormDialogP
   const keyHelper = isEdit
     ? t('projectForm.keyHintEdit')
     : values.key === ''
-      ? `Leave blank — Kanbot will use ${suggestion}.`
+      ? lt('Leave blank — Kanbot will use {suggestion}.', { suggestion })
       : t('projectForm.keyHintCreate');
 
   const close = () => {

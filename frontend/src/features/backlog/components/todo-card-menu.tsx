@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Sprint, Todo, TodoStatus } from '../../../types/api';
@@ -7,9 +8,11 @@ import { sprintOptionLabel } from '../lib/todo-meta';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  BookIcon,
   CheckIcon,
   MoreIcon,
   MoveToSprintIcon,
+  SparklesIcon,
 } from '../../../assets/icons';
 
 interface TodoCardMenuProps {
@@ -18,9 +21,13 @@ interface TodoCardMenuProps {
   /** False while a search/filter is active: card positions are then ambiguous. */
   canReorder: boolean;
   reorderHint: string;
+  /** False for group members: hide reorder, sprint-move and delete actions. */
+  canManage?: boolean;
   isFirst: boolean;
   isLast: boolean;
   onOpen: (todo: Todo) => void;
+  onImprove: (todo: Todo) => void;
+  onAnalysis: (todo: Todo) => void;
   onMoveTop: (todo: Todo) => void;
   onMoveBottom: (todo: Todo) => void;
   onMoveToStatus: (todo: Todo, status: TodoStatus) => void;
@@ -44,18 +51,21 @@ interface MenuPosition {
 }
 
 /**
- * The card's action menu. Status is the primary choice on a kanban board, and
- * the order actions stay the keyboard-friendly alternative to dragging (BL-5).
- * Rendered in a portal so the board's horizontal scroll container never clips it.
+ * The row's action menu. Status is row metadata, and the order actions stay the
+ * keyboard-friendly alternative to dragging (BL-5). Rendered in a portal so the
+ * board's scroll container never clips it.
  */
 export function TodoCardMenu({
   todo,
   sprints,
   canReorder,
   reorderHint,
+  canManage = true,
   isFirst,
   isLast,
   onOpen,
+  onImprove,
+  onAnalysis,
   onMoveTop,
   onMoveBottom,
   onMoveToStatus,
@@ -130,7 +140,7 @@ export function TodoCardMenu({
       ref={menuRef}
       id={`todo-menu-${todo.id}`}
       role="menu"
-      aria-label={`Actions for ${todo.key}`}
+      aria-label={lt('Actions for {key}', { key: todo.key })}
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
@@ -141,12 +151,32 @@ export function TodoCardMenu({
       className="rise-in fixed z-50 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-2xl shadow-black/10"
     >
       <button type="button" role="menuitem" className={ITEM} onClick={() => run(() => onOpen(todo))}>
-        Open details
+        {lt('Open details')}
+      </button>
+      {canManage ? (
+        <button
+          type="button"
+          role="menuitem"
+          className={ITEM}
+          onClick={() => run(() => onImprove(todo))}
+        >
+          <SparklesIcon width={15} height={15} className="shrink-0 text-muted-foreground" />
+          {lt('Improve with AI')}
+        </button>
+      ) : null}
+      <button
+        type="button"
+        role="menuitem"
+        className={ITEM}
+        onClick={() => run(() => onAnalysis(todo))}
+      >
+        <BookIcon width={15} height={15} className="shrink-0 text-muted-foreground" />
+        {lt('Find learning resources')}
       </button>
 
       <div className="my-1 border-t border-border" role="separator" />
 
-      <p className={HEADING}>Status</p>
+      <p className={HEADING}>{lt('Status')}</p>
       {statuses.map((status) => {
         const current = todo.status === status.id;
 
@@ -173,65 +203,69 @@ export function TodoCardMenu({
         );
       })}
 
-      <div className="my-1 border-t border-border" role="separator" />
+      {canManage ? (
+        <>
+          <div className="my-1 border-t border-border" role="separator" />
 
-      <p className={HEADING}>Order in status</p>
-      {!canReorder ? (
-        <p className="px-2.5 pb-1.5 text-[11px] leading-snug text-muted-foreground">{reorderHint}</p>
-      ) : null}
-      <button
-        type="button"
-        role="menuitem"
-        className={ITEM}
-        disabled={!canReorder || isFirst}
-        onClick={() => run(() => onMoveTop(todo), true)}
-      >
-        <ArrowUpIcon width={15} height={15} />
-        Move to top
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className={ITEM}
-        disabled={!canReorder || isLast}
-        onClick={() => run(() => onMoveBottom(todo), true)}
-      >
-        <ArrowDownIcon width={15} height={15} />
-        Move to bottom
-      </button>
-
-      <div className="my-1 border-t border-border" role="separator" />
-
-      <p className={HEADING}>Move to sprint</p>
-      {sprints.length === 0 ? (
-        <p className="px-2.5 pb-1.5 text-[11px] leading-snug text-muted-foreground">
-          No planned or active sprints yet.
-        </p>
-      ) : (
-        sprints.map((sprint) => (
+          <p className={HEADING}>{lt('Order in backlog')}</p>
+          {!canReorder ? (
+            <p className="px-2.5 pb-1.5 text-[11px] leading-snug text-muted-foreground">{reorderHint}</p>
+          ) : null}
           <button
-            key={sprint.id}
             type="button"
             role="menuitem"
             className={ITEM}
-            onClick={() => run(() => onMoveToSprint(todo, sprint.id), true)}
+            disabled={!canReorder || isFirst}
+            onClick={() => run(() => onMoveTop(todo), true)}
           >
-            <MoveToSprintIcon width={15} height={15} className="shrink-0 text-muted-foreground" />
-            <span className="truncate">{sprintOptionLabel(sprint)}</span>
+            <ArrowUpIcon width={15} height={15} />
+            {lt('Move to top')}
           </button>
-        ))
-      )}
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM}
+            disabled={!canReorder || isLast}
+            onClick={() => run(() => onMoveBottom(todo), true)}
+          >
+            <ArrowDownIcon width={15} height={15} />
+            {lt('Move to bottom')}
+          </button>
 
-      <div className="my-1 border-t border-border" role="separator" />
+          <div className="my-1 border-t border-border" role="separator" />
 
-      <button
-        type="button"
-        role="menuitem"
-        className={[ITEM, 'text-destructive hover:bg-destructive/10 hover:text-destructive'].join(' ')}
-        onClick={() => run(() => onDelete(todo))}
-      >
-        Delete todo
-      </button>
+          <p className={HEADING}>{lt('Move to sprint')}</p>
+          {sprints.length === 0 ? (
+            <p className="px-2.5 pb-1.5 text-[11px] leading-snug text-muted-foreground">
+              {lt('No planned or active sprints yet.')}
+            </p>
+          ) : (
+            sprints.map((sprint) => (
+              <button
+                key={sprint.id}
+                type="button"
+                role="menuitem"
+                className={ITEM}
+                onClick={() => run(() => onMoveToSprint(todo, sprint.id), true)}
+              >
+                <MoveToSprintIcon width={15} height={15} className="shrink-0 text-muted-foreground" />
+                <span className="truncate">{sprintOptionLabel(sprint)}</span>
+              </button>
+            ))
+          )}
+
+          <div className="my-1 border-t border-border" role="separator" />
+
+          <button
+            type="button"
+            role="menuitem"
+            className={[ITEM, 'text-destructive hover:bg-destructive/10 hover:text-destructive'].join(' ')}
+            onClick={() => run(() => onDelete(todo))}
+          >
+            Delete todo
+          </button>
+        </>
+      ) : null}
     </div>
   ) : null;
 
@@ -241,7 +275,7 @@ export function TodoCardMenu({
         ref={triggerRef}
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label={`Actions for ${todo.key}`}
+        aria-label={lt('Actions for {key}', { key: todo.key })}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={`todo-menu-${todo.id}`}

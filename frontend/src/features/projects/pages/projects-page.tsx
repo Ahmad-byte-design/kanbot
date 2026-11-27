@@ -1,17 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { Alert, Button } from '../../../components/ui';
-import { useAuthSession, useLogout } from '../../auth';
 import { errorMessage } from '../../../services/client';
-import { ThemeToggle } from '../../theme';
-import { LocaleSwitcher } from '../../../components/locale-switcher';
 import { useTranslation } from '../../../i18n';
 import { PROJECT_ROUTES } from '../constants/projects.constants';
 import { useProjects } from '../hooks/use-projects';
-import { accountInitials } from '../lib/project-tone';
+import { AccountMenu } from '../../../components/account-menu';
 import type { ProjectListItem } from '../types/projects.types';
 import { DeleteProjectDialog } from '../components/delete-project-dialog';
 import { PlusIcon } from '../../../assets/icons';
+import { InstallAppButton } from '../../pwa/components/install-app-button';
 import { ProjectCard } from '../components/project-card';
 import { ProjectEmptyState } from '../components/project-empty-state';
 import { ProjectFormDialog } from '../components/project-form-dialog';
@@ -30,8 +28,6 @@ function SummaryCell({ label, value }: { label: string; value: number }) {
 
 /** PRJ-1 / PRJ-2 / PRJ-3 / PRJ-4: the workspace index. */
 export function ProjectsPage() {
-  const { user } = useAuthSession();
-  const logout = useLogout();
   const { t } = useTranslation();
   const { data: projects, isPending, error, refetch } = useProjects();
 
@@ -58,21 +54,7 @@ export function ProjectsPage() {
           </Link>
 
           <div className="flex items-center gap-1 sm:gap-2">
-            <ThemeToggle compact />
-            <LocaleSwitcher compact />
-            <div className="hidden text-end sm:block">
-              <p className="text-sm leading-tight font-medium text-foreground">{user?.name}</p>
-              <p className="text-xs text-muted-foreground">{user?.email}</p>
-            </div>
-            <span
-              aria-hidden="true"
-              className="grid size-8 place-items-center rounded-full bg-secondary text-[11px] font-semibold text-secondary-foreground"
-            >
-              {accountInitials(user?.name, user?.email)}
-            </span>
-            <Button type="button" variant="ghost" size="sm" className="cursor-pointer" onClick={logout}>
-              {t('projects.signOut')}
-            </Button>
+            <AccountMenu />
           </div>
         </div>
       </header>
@@ -87,14 +69,13 @@ export function ProjectsPage() {
               {t('projects.description')}
             </p>
           </div>
-          <Button
-            type="button"
-            className="self-start sm:self-auto"
-            onClick={() => setCreateOpen(true)}
-          >
-            <PlusIcon width={17} height={17} />
-            {t('projects.newProject')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <InstallAppButton />
+            <Button type="button" onClick={() => setCreateOpen(true)}>
+              <PlusIcon width={17} height={17} />
+              {t('projects.newProject')}
+            </Button>
+          </div>
         </div>
 
         {isPending ? (

@@ -8,6 +8,8 @@ import { parse } from '../middleware/validate.js';
 import {
   activeSprintOf,
   addDays,
+  getOwnedProject,
+  getOwnedSprint,
   getProject,
   getSprint,
   isDoneStatus,
@@ -47,7 +49,7 @@ sprintsRouter.get('/projects/:projectId/sprints', (req, res) => {
 });
 
 sprintsRouter.post('/projects/:projectId/sprints', (req, res) => {
-  const project = getProject(currentUser(req).id, req.params.projectId);
+  const project = getOwnedProject(currentUser(req).id, req.params.projectId);
   const body = parse(
     z.object({
       name: fields.name.optional(),
@@ -108,7 +110,7 @@ sprintsRouter.get('/sprints/:sprintId/todos', (req, res) => {
 });
 
 sprintsRouter.patch('/sprints/:sprintId', (req, res) => {
-  const { sprint, project } = getSprint(currentUser(req).id, req.params.sprintId);
+  const { sprint, project } = getOwnedSprint(currentUser(req).id, req.params.sprintId);
   const body = parse(z.object(fields).partial(), req.body);
   assertDates(body.startDate === undefined ? sprint.startDate : body.startDate, body.endDate === undefined ? sprint.endDate : body.endDate);
   db.write(() => {
@@ -120,7 +122,7 @@ sprintsRouter.patch('/sprints/:sprintId', (req, res) => {
 
 /** Only planned sprints can be deleted; their todos go back to the end of the backlog. */
 sprintsRouter.delete('/sprints/:sprintId', (req, res) => {
-  const { sprint } = getSprint(currentUser(req).id, req.params.sprintId);
+  const { sprint } = getOwnedSprint(currentUser(req).id, req.params.sprintId);
   if (sprint.status !== 'planned') throw conflict('Only planned sprints can be deleted.');
   db.write((d) => {
     for (const todo of todosOfSprint(sprint.id)) {
@@ -132,7 +134,7 @@ sprintsRouter.delete('/sprints/:sprintId', (req, res) => {
 });
 
 sprintsRouter.post('/sprints/:sprintId/start', (req, res) => {
-  const { sprint, project } = getSprint(currentUser(req).id, req.params.sprintId);
+  const { sprint, project } = getOwnedSprint(currentUser(req).id, req.params.sprintId);
   const body = parse(z.object({ startDate: dateOnly.optional(), endDate: dateOnly.optional() }), req.body ?? {});
   if (sprint.status !== 'planned') throw conflict('Only planned sprints can be started.');
   const active = activeSprintOf(project.id);
@@ -148,7 +150,7 @@ sprintsRouter.post('/sprints/:sprintId/start', (req, res) => {
 });
 
 sprintsRouter.post('/sprints/:sprintId/complete', (req, res) => {
-  const { sprint, project } = getSprint(currentUser(req).id, req.params.sprintId);
+  const { sprint, project } = getOwnedSprint(currentUser(req).id, req.params.sprintId);
   const body = parse(z.object({ moveUnfinishedTo: z.string().min(1).default('backlog') }), req.body ?? {});
   if (sprint.status !== 'active') throw conflict('Only the active sprint can be completed.');
 

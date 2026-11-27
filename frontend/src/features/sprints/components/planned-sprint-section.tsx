@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { lt } from '../../../i18n';
+import { useId, useState, type DragEvent } from 'react';
 import type { Sprint, Todo } from '../../../types/api';
 import {
   ChevronDownIcon,
@@ -24,10 +25,15 @@ interface PlannedSprintSectionProps {
   todosError: boolean;
   /** Name of the currently running sprint, if any; blocks starting another. */
   activeSprintName?: string;
+  /** False for group members: no start, edit or delete controls. */
+  canManage?: boolean;
+  /** The backlog row currently being dragged, if any. */
+  draggingTodo?: Todo | null;
   onOpenTodo: (todo: Todo) => void;
   onEdit: (sprint: Sprint) => void;
   onDelete: (sprint: Sprint) => void;
   onStart: (sprint: Sprint) => void;
+  onDropTodo?: (todo: Todo, sprintId: string) => void;
 }
 
 /**
@@ -41,13 +47,17 @@ export function PlannedSprintSection({
   todosPending,
   todosError,
   activeSprintName,
+  canManage = true,
+  draggingTodo = null,
   onOpenTodo,
   onEdit,
   onDelete,
   onStart,
+  onDropTodo,
 }: PlannedSprintSectionProps) {
   const statuses = useProjectStatuses();
   const [open, setOpen] = useState(true);
+  const [dropActive, setDropActive] = useState(false);
   const bodyId = useId();
   const stats = sprintStats(sprint);
   const orderedTodos = sortSprintTodos(
@@ -55,9 +65,43 @@ export function PlannedSprintSection({
     statuses.map((status) => status.id),
   );
   const startBlocked = Boolean(activeSprintName);
+  const canReceiveDrop = Boolean(
+    canManage && onDropTodo && draggingTodo && draggingTodo.sprintId !== sprint.id,
+  );
+
+  function handleDragOver(event: DragEvent<HTMLElement>) {
+    if (!canReceiveDrop) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    setDropActive(true);
+  }
+
+  function handleDragLeave(event: DragEvent<HTMLElement>) {
+    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
+    setDropActive(false);
+  }
+
+  function handleDrop(event: DragEvent<HTMLElement>) {
+    event.preventDefault();
+    setDropActive(false);
+    if (!canReceiveDrop || !draggingTodo) return;
+    onDropTodo?.(draggingTodo, sprint.id);
+  }
 
   return (
-    <article className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+    <article
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      className={[
+        'overflow-hidden rounded-xl border bg-card shadow-sm transition-[border-color,box-shadow]',
+        dropActive
+          ? 'border-primary ring-2 ring-primary/25'
+          : canReceiveDrop
+            ? 'border-dashed border-primary/40'
+            : 'border-border',
+      ].join(' ')}
+    >
       <div className="flex items-stretch gap-1 border-b border-border bg-muted/20 pe-2">
         <button
           type="button"
@@ -97,43 +141,62 @@ export function PlannedSprintSection({
         </button>
 
         <div className="flex shrink-0 items-center gap-1 py-1.5">
-          <button
-            type="button"
-            onClick={() => onStart(sprint)}
-            disabled={startBlocked}
-            title={startBlocked ? SPRINT_MESSAGES.startBlocked(activeSprintName as string) : undefined}
-            className={[
-              'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium outline-none transition-colors',
-              startBlocked
-                ? 'cursor-not-allowed text-muted-foreground/50'
-                : 'text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring',
-            ].join(' ')}
-          >
-            <SprintIcon width={13} height={13} />
-            <span className="hidden sm:inline">{SPRINT_MESSAGES.start}</span>
-          </button>
+          {canManage ? (
+            <>
+              <button
+                type="button"
+                onClick={() => onStart(sprint)}
+                disabled={startBlocked}
+                title={startBlocked ? SPRINT_MESSAGES.startBlocked(activeSprintName as string) : undefined}
+                className={[
+                  'inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium outline-none transition-colors',
+                  startBlocked
+                    ? 'cursor-not-allowed text-muted-foreground/50'
+                    : 'text-primary hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring',
+                ].join(' ')}
+              >
+                <SprintIcon width={13} height={13} />
+                <span className="hidden sm:inline">{SPRINT_MESSAGES.start}</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => onEdit(sprint)}
-            aria-label={`Edit ${sprint.name}`}
-            title="Edit sprint"
-            className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <PencilIcon width={15} height={15} />
-          </button>
+              <button
+                type="button"
+                onClick={() => onEdit(sprint)}
+                aria-label={lt('Edit {name}', { name: sprint.name })}
+                title={lt('Edit sprint')}
+                className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PencilIcon width={15} height={15} />
+              </button>
 
-          <button
-            type="button"
-            onClick={() => onDelete(sprint)}
-            aria-label={`Delete ${sprint.name}`}
-            title="Delete sprint"
-            className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <TrashIcon width={15} height={15} />
-          </button>
+              <button
+                type="button"
+                onClick={() => onDelete(sprint)}
+                aria-label={lt('Delete {name}', { name: sprint.name })}
+                title={lt('Delete sprint')}
+                className="grid size-8 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <TrashIcon width={15} height={15} />
+              </button>
+            </>
+          ) : null}
         </div>
       </div>
+
+      {canReceiveDrop ? (
+        <p
+          className={[
+            'border-b px-4 py-1.5 text-[11px] font-medium',
+            dropActive
+              ? 'border-primary/30 bg-primary/5 text-primary'
+              : 'border-border bg-muted/20 text-muted-foreground',
+          ].join(' ')}
+        >
+          {dropActive
+            ? lt('Release to add {key} to this sprint.', { key: draggingTodo?.key ?? '' })
+            : lt('Drag {key} here to add it to this sprint.', { key: draggingTodo?.key ?? '' })}
+        </p>
+      ) : null}
 
       {open ? (
         <div id={bodyId}>

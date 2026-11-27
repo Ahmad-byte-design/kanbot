@@ -7,6 +7,8 @@ import { SummarizeSprintDialog } from './summarize-sprint-dialog';
 
 interface AssistantHostProps {
   projectId: string;
+  /** Group members keep chat; owner-only generation dialogs are not mounted. */
+  canManage?: boolean;
 }
 
 /**
@@ -14,7 +16,7 @@ interface AssistantHostProps {
  * store (not in this component) means navigating between backlog, board and
  * sprint pages does not lose it; changing project resets it.
  */
-export function AssistantHost({ projectId }: AssistantHostProps) {
+export function AssistantHost({ projectId, canManage = true }: AssistantHostProps) {
   const syncProject = useAssistantStore((state) => state.syncProject);
   const dialog = useAssistantStore((state) => state.dialog);
   const closeDialog = useAssistantStore((state) => state.closeDialog);
@@ -25,17 +27,17 @@ export function AssistantHost({ projectId }: AssistantHostProps) {
 
   return (
     <>
-      <AssistantPanel projectId={projectId} />
+      <AssistantPanel projectId={projectId} canManage={canManage} />
 
-      {dialog === 'generate-todos' ? (
+      {canManage && dialog === 'generate-todos' ? (
         <GenerateTodosDialog projectId={projectId} onClose={closeDialog} />
       ) : null}
 
-      {dialog === 'plan-sprint' ? (
+      {canManage && dialog === 'plan-sprint' ? (
         <PlanSprintDialog projectId={projectId} onClose={closeDialog} />
       ) : null}
 
-      {dialog === 'summarize' ? (
+      {canManage && dialog === 'summarize' ? (
         <SummarizeSprintDialog projectId={projectId} onClose={closeDialog} />
       ) : null}
     </>

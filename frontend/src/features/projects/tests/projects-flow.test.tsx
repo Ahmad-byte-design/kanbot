@@ -236,7 +236,7 @@ describe('projects flow', () => {
   it('edits a project and explains that existing todo keys do not change', async () => {
     const state = seedBackend();
     mockProjectsBackend(state);
-    renderApp('/projects/p-1/backlog');
+    renderApp('/projects/p-1/settings');
 
     const user = userEvent.setup();
     expect(await screen.findByRole('heading', { name: 'Mobile App Redesign' })).toBeInTheDocument();

@@ -1,5 +1,7 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import { ConfirmDialog } from '../../../components/ui';
+import { toast } from '../../../components/toast';
 import { errorMessage } from '../../../services/client';
 import type { Todo } from '../../../types/api';
 import { TODO_MESSAGES } from '../constants/backlog.constants';
@@ -21,6 +23,7 @@ export function DeleteTodoDialog({ projectId, todo, onClose }: DeleteTodoDialogP
 
     try {
       await deleteTodo.mutateAsync(todo.id);
+      toast.success(`${todo.key} · ${TODO_MESSAGES.deleteSuccess}`);
       onClose();
     } catch (caught) {
       setError(errorMessage(caught));
@@ -35,8 +38,8 @@ export function DeleteTodoDialog({ projectId, todo, onClose }: DeleteTodoDialogP
       onConfirm={handleConfirm}
       title={`Delete ${todo.key}?`}
       description={`“${todo.title}” will be removed from the backlog. ${TODO_MESSAGES.deleteWarning}`}
-      confirmLabel="Delete todo"
-      cancelLabel="Keep todo"
+      confirmLabel={lt('Delete todo')}
+      cancelLabel={lt('Keep todo')}
       loading={deleteTodo.isPending}
       error={error}
     />

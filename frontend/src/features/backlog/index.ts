@@ -7,16 +7,22 @@ export { BacklogQuickCreate } from './components/backlog-quick-create';
 export { BacklogSkeleton } from './components/backlog-skeleton';
 export { BacklogSummary } from './components/backlog-summary';
 export { DeleteTodoDialog } from './components/delete-todo-dialog';
+export { InlineEditField } from './components/inline-edit-field';
 export { TodoCard } from './components/todo-card';
 export { TodoCardMenu } from './components/todo-card-menu';
 export { TodoFormDialog } from './components/todo-form-dialog';
+export { TodoResourcesContent } from './components/todo-resources-content';
+export { TodoResourcesDialog } from './components/todo-resources-dialog';
 
 export { useBacklog } from './hooks/use-backlog';
 export { useCreateTodo } from './hooks/use-create-todo';
 export { useDeleteTodo } from './hooks/use-delete-todo';
+export { useImproveTodo } from './hooks/use-improve-todo';
 export { useMoveTodo } from './hooks/use-move-todo';
 export { useSprintOptions } from './hooks/use-sprint-options';
+export { useTodoAnalysis } from './hooks/use-todo-analysis';
 export { useUpdateTodo } from './hooks/use-update-todo';
+export { useUpdateTodoStatus } from './hooks/use-update-todo-status';
 
 export { sprintKeys, todoKeys } from './query-keys';
 export {
@@ -38,10 +44,8 @@ export {
 } from './constants/backlog.constants';
 export { quickTodoSchema, todoFormSchema } from './schema/todo.schema';
 export {
-  columnEdgePosition,
   dropPosition,
   formatDueDate,
-  groupByStatus,
   hasActiveFilters,
   isOverdue,
   isTodoFormDirty,

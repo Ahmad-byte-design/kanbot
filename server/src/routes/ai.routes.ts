@@ -1,17 +1,18 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { aiSource, chat, generateTodos, planSprint, summarizeSprint } from '../ai/assistant.service.js';
+import { aiSource, chat, generateTodos, improveTodo, planSprint, summarizeSprint } from '../ai/assistant.service.js';
 import { env } from '../config/env.js';
 import { db } from '../db/store.js';
 import { AppError, conflict } from '../lib/errors.js';
 import { currentUser } from '../middleware/auth.js';
 import { parse } from '../middleware/validate.js';
-import { getProject, getSprint, now, toSprint } from '../services/board.service.js';
+import { getOwnedProject, getOwnedSprint, getOwnedTodo, getProject, now, toSprint } from '../services/board.service.js';
 import type {
   AiStatusResponse,
   ChatResponse,
   GenerateTodosResponse,
+  ImproveTodoResponse,
   PlanSprintResponse,
   SprintSummaryResponse,
 } from '../types/api.js';
@@ -35,20 +36,25 @@ aiRouter.get('/ai/status', (_req, res) => {
 });
 
 aiRouter.post('/projects/:projectId/ai/generate-todos', aiLimiter, async (req, res) => {
-  const project = getProject(currentUser(req).id, String(req.params.projectId));
+  const project = getOwnedProject(currentUser(req).id, String(req.params.projectId));
   const body = parse(
     z.object({
       prompt: z.string().trim().min(3, 'Describe what you want to build').max(2000),
-      count: z.number().int().min(1).max(10).default(5),
     }),
     req.body,
   );
-  const todos = await generateTodos(project, body.prompt, body.count);
+  const todos = await generateTodos(project, body.prompt);
   res.json({ todos, source: aiSource() } satisfies GenerateTodosResponse);
 });
 
+aiRouter.post('/todos/:todoId/ai/improve', aiLimiter, async (req, res) => {
+  const { todo, project } = getOwnedTodo(currentUser(req).id, String(req.params.todoId));
+  const improvement = await improveTodo(project, todo);
+  res.json({ ...improvement, source: improvement.source ?? aiSource() } satisfies ImproveTodoResponse);
+});
+
 aiRouter.post('/projects/:projectId/ai/plan-sprint', aiLimiter, async (req, res) => {
-  const project = getProject(currentUser(req).id, String(req.params.projectId));
+  const project = getOwnedProject(currentUser(req).id, String(req.params.projectId));
   const body = parse(
     z.object({
       capacity: z.number().int('Capacity must be a whole number').min(1).max(200),
@@ -61,7 +67,7 @@ aiRouter.post('/projects/:projectId/ai/plan-sprint', aiLimiter, async (req, res)
 });
 
 aiRouter.post('/sprints/:sprintId/ai/summary', aiLimiter, async (req, res) => {
-  const { sprint, project } = getSprint(currentUser(req).id, String(req.params.sprintId));
+  const { sprint, project } = getOwnedSprint(currentUser(req).id, String(req.params.sprintId));
   if (sprint.status === 'planned') throw conflict('A planned sprint has nothing to summarize yet. Start it first.');
   const content = await summarizeSprint(project, sprint);
   const summary = { content, source: aiSource(), generatedAt: now() };

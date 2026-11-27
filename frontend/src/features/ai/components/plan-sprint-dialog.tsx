@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
@@ -115,7 +116,7 @@ export function PlanSprintDialog({ projectId, onClose }: PlanSprintDialogProps) 
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={creating || suggesting}>
-            Cancel
+            {lt('Cancel')}
           </Button>
           {plan ? (
             <>
@@ -219,7 +220,7 @@ export function PlanSprintDialog({ projectId, onClose }: PlanSprintDialogProps) 
               </div>
               <div
                 role="progressbar"
-                aria-label="Selected points against capacity"
+                aria-label={lt('Selected points against capacity')}
                 aria-valuemin={0}
                 aria-valuemax={capacityNumber || 1}
                 aria-valuenow={selectedPoints}
@@ -246,13 +247,13 @@ export function PlanSprintDialog({ projectId, onClose }: PlanSprintDialogProps) 
                   {AI_MESSAGES.suggestedTodos}
                 </h3>
                 <span className="text-[11px] tabular-nums text-muted-foreground">
-                  {selectedIds.length} of {plan.todoIds.length} selected
+                  {lt('{a} of {b} selected', { a: selectedIds.length, b: plan.todoIds.length })}
                 </span>
               </div>
 
               {backlog.isPending ? (
                 <div className="mt-2 rounded-xl border border-border p-4">
-                  <AiSkeleton label="Loading backlog todos" />
+                  <AiSkeleton label={lt('Loading backlog todos')} />
                 </div>
               ) : backlog.error ? (
                 <p className="mt-2 rounded-xl border border-border px-4 py-4 text-sm text-muted-foreground">
@@ -280,7 +281,7 @@ export function PlanSprintDialog({ projectId, onClose }: PlanSprintDialogProps) 
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleTodo(id)}
-                          aria-label={`Include ${todo.key}`}
+                          aria-label={lt('Include {key}', { key: todo.key })}
                           disabled={creating}
                           className="mt-1 size-4 shrink-0 accent-primary"
                         />

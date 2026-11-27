@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Alert, Button, Modal, SelectField } from '../../../components/ui';
@@ -38,7 +39,7 @@ export function CompleteSprintDialog({
   const hasUnfinished = notDone > 0;
 
   const options = [
-    { value: 'backlog', label: 'Backlog (no sprint)' },
+    { value: 'backlog', get label() { return lt('Backlog (no sprint)'); } },
     ...plannedSprints.map((planned) => ({ value: planned.id, label: planned.name })),
   ];
 
@@ -75,7 +76,7 @@ export function CompleteSprintDialog({
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
-            Cancel
+            {lt('Cancel')}
           </Button>
           <Button type="submit" form="complete-sprint-form" loading={pending}>
             {SPRINT_MESSAGES.complete}
@@ -93,34 +94,34 @@ export function CompleteSprintDialog({
 
         <dl className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-status-done/30 bg-status-done-soft/50 px-4 py-3">
-            <dt className="text-xs font-medium text-status-done">Done</dt>
+            <dt className="text-xs font-medium text-status-done">{lt('Done')}</dt>
             <dd className="mt-0.5 font-display text-xl font-semibold tabular-nums text-foreground">
               {done}
               <span className="ms-1 text-xs font-normal text-muted-foreground">
-                {done === 1 ? 'todo' : 'todos'}
+                {done === 1 ? lt('todo') : lt('todos')}
               </span>
             </dd>
           </div>
           <div className="rounded-xl border border-border bg-muted/50 px-4 py-3">
-            <dt className="text-xs font-medium text-muted-foreground">Not done</dt>
+            <dt className="text-xs font-medium text-muted-foreground">{lt('Not done')}</dt>
             <dd className="mt-0.5 font-display text-xl font-semibold tabular-nums text-foreground">
               {notDone}
               <span className="ms-1 text-xs font-normal text-muted-foreground">
-                {notDone === 1 ? 'todo' : 'todos'}
+                {notDone === 1 ? lt('todo') : lt('todos')}
               </span>
             </dd>
           </div>
         </dl>
 
         <SelectField
-          label="Where should unfinished todos go?"
+          label={lt('Where should unfinished todos go?')}
           value={destination}
           onChange={setDestination}
           options={options}
           disabled={pending || !hasUnfinished}
           helperText={
             hasUnfinished
-              ? 'Done todos stay in the completed sprint as history.'
+              ? lt('Done todos stay in the completed sprint as history.')
               : SPRINT_MESSAGES.boardDone
           }
         />

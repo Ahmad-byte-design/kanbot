@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useParams } from 'react-router';
@@ -5,16 +6,14 @@ import { Alert, Button } from '../../../components/ui';
 import { ApiError, errorMessage } from '../../../services/client';
 import type { Todo } from '../../../types/api';
 import {
-  DeleteProjectDialog,
   ProjectErrorState,
-  ProjectFormDialog,
   ProjectShell,
   ProjectWorkspaceHeader,
   ProjectWorkspaceSkeleton,
   projectToneClass,
   useProject,
 } from '../../projects';
-import { PencilIcon, TrashIcon } from '../../../assets/icons';
+import { canManageProject } from '../../projects/lib/project-access';
 import { BacklogBoard } from '../components/backlog-board';
 import { BacklogEmptyState } from '../components/backlog-empty-state';
 import { BacklogFilters } from '../components/backlog-filters';
@@ -23,6 +22,7 @@ import { BacklogSkeleton } from '../components/backlog-skeleton';
 import { BacklogSummary } from '../components/backlog-summary';
 import { DeleteTodoDialog } from '../components/delete-todo-dialog';
 import { TodoFormDialog } from '../components/todo-form-dialog';
+import { TodoResourcesDialog } from '../components/todo-resources-dialog';
 import {
   EMPTY_TODO_FILTERS,
   QUICK_CREATE_INPUT_ID,
@@ -31,6 +31,7 @@ import {
 import { useBacklog } from '../hooks/use-backlog';
 import { useSprintOptions } from '../hooks/use-sprint-options';
 import { useUpdateTodo } from '../hooks/use-update-todo';
+import { useUpdateTodoStatus } from '../hooks/use-update-todo-status';
 import {
   hasActiveFilters,
   selectableSprints,
@@ -42,6 +43,7 @@ import { PlannedSprints } from '../../sprints/components/planned-sprints';
 import { useProjectTodos } from '../../sprints/hooks/use-project-todos';
 import { findActiveSprint } from '../../sprints/lib/sprint-meta';
 import { useAssistantStore } from '../../ai/store/assistant.store';
+import { PresenceSurface } from '../../presence';
 
 const EMPTY_TODOS: Todo[] = [];
 
@@ -59,13 +61,15 @@ export function ProjectBacklogPage() {
   const sprints = useSprintOptions(projectId);
   const projectTodos = useProjectTodos(projectId);
   const updateTodo = useUpdateTodo(projectId ?? '');
+  const updateStatus = useUpdateTodoStatus(projectId ?? '');
   const openAiDialog = useAssistantStore((state) => state.openDialog);
 
   const [filters, setFilters] = useState<TodoFilters>(EMPTY_TODO_FILTERS);
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
+  const [editingAutoImprove, setEditingAutoImprove] = useState(false);
   const [deletingTodo, setDeletingTodo] = useState<Todo | null>(null);
-  const [editOpen, setEditOpen] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [resourcesTodo, setResourcesTodo] = useState<Todo | null>(null);
+  const [draggingTodo, setDraggingTodo] = useState<Todo | null>(null);
 
   const todos = backlog.data ?? EMPTY_TODOS;
   const filtered = hasActiveFilters(filters);
@@ -99,6 +103,13 @@ export function ProjectBacklogPage() {
     if (filtered) setFilters(EMPTY_TODO_FILTERS);
   }
 
+  function openTodo(todo: Todo, autoImprove = false) {
+    updateTodo.reset();
+    updateStatus.reset();
+    setEditingAutoImprove(autoImprove);
+    setEditingTodo(todo);
+  }
+
   if (isPending) return <ProjectWorkspaceSkeleton />;
 
   if (!project) {
@@ -106,44 +117,18 @@ export function ProjectBacklogPage() {
     return (
       <ProjectErrorState
         notFound={notFound}
-        message={errorMessage(error, 'The project could not be loaded.')}
+        message={errorMessage(error, lt('The project could not be loaded.'))}
         onRetry={() => void refetch()}
       />
     );
   }
 
+  const canManage = canManageProject(project);
+
   return (
-    <ProjectShell project={project}>
+    <ProjectShell project={project} surfaceId="backlog">
       <div className={projectToneClass(project.id)}>
-        <ProjectWorkspaceHeader
-          project={project}
-          showActiveSprint
-          actions={
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="Edit project"
-                onClick={() => setEditOpen(true)}
-              >
-                <PencilIcon width={14} height={14} />
-                <span className="hidden sm:inline">Edit project</span>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label="Delete project"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <TrashIcon width={14} height={14} />
-                <span className="hidden sm:inline">Delete</span>
-              </Button>
-            </>
-          }
-        />
+        <ProjectWorkspaceHeader project={project} showActiveSprint />
 
         <motion.main
         initial={{ opacity: 0, y: 6 }}
@@ -161,12 +146,19 @@ export function ProjectBacklogPage() {
             todosBySprint={plannedTodoGroups}
             todosPending={projectTodos.isPending}
             todosError={Boolean(projectTodos.error)}
+            canManage={canManage}
+            draggingTodo={draggingTodo}
             onOpenTodo={(todo) => {
-              updateTodo.reset();
-              setEditingTodo(todo);
+              openTodo(todo);
+            }}
+            onDropTodo={(todo, sprintId) => {
+              setDraggingTodo(null);
+              if (todo.sprintId === sprintId) return;
+              updateTodo.mutate({ todoId: todo.id, changes: { sprintId } });
             }}
           />
 
+          <PresenceSurface className="relative">
           <section
             aria-label={TODO_MESSAGES.heading}
             className="mt-4 overflow-hidden rounded-lg border border-border bg-card shadow-[0_1px_1px_rgba(9,30,66,0.08)]"
@@ -177,9 +169,13 @@ export function ProjectBacklogPage() {
               visibleCount={visibleTodos.length}
               visiblePoints={visiblePoints}
               filtered={filtered}
+              canManage={canManage}
+              onGenerate={() => openAiDialog('generate-todos')}
             />
 
-            <BacklogQuickCreate projectId={project.id} onCreated={handleCreated} />
+            {canManage ? (
+              <BacklogQuickCreate projectId={project.id} onCreated={handleCreated} />
+            ) : null}
 
             <BacklogFilters
               filters={filters}
@@ -193,8 +189,18 @@ export function ProjectBacklogPage() {
               <div className="border-b border-border px-3 py-3 sm:px-5">
                 <Alert
                   variant="error"
-                  message={`Could not move the todo. ${errorMessage(updateTodo.error)}`}
+                  message={lt('Could not move the todo. {error}', { error: errorMessage(updateTodo.error) })}
                   onClose={() => updateTodo.reset()}
+                />
+              </div>
+            ) : null}
+
+            {updateStatus.error && !editingTodo ? (
+              <div className="border-b border-border px-3 py-3 sm:px-5">
+                <Alert
+                  variant="error"
+                  message={lt('Could not change the status. {error}', { error: errorMessage(updateStatus.error) })}
+                  onClose={() => updateStatus.reset()}
                 />
               </div>
             ) : null}
@@ -221,16 +227,16 @@ export function ProjectBacklogPage() {
             ) : todos.length === 0 ? (
               <BacklogEmptyState
                 filtered={false}
+                canManage={canManage}
                 onCreate={focusQuickCreate}
                 onClearFilters={() => setFilters(EMPTY_TODO_FILTERS)}
-                onGenerate={() => openAiDialog('generate-todos')}
               />
             ) : visibleTodos.length === 0 ? (
               <BacklogEmptyState
                 filtered
+                canManage={canManage}
                 onCreate={focusQuickCreate}
                 onClearFilters={() => setFilters(EMPTY_TODO_FILTERS)}
-                onGenerate={() => openAiDialog('generate-todos')}
               />
             ) : (
               <BacklogBoard
@@ -239,30 +245,26 @@ export function ProjectBacklogPage() {
                 sprints={sprintChoices}
                 canReorder={!filtered}
                 reorderHint={TODO_MESSAGES.dragDisabled}
+                canManage={canManage}
                 onOpen={(todo) => {
-                  updateTodo.reset();
-                  setEditingTodo(todo);
+                  openTodo(todo);
                 }}
+                onImprove={(todo) => openTodo(todo, true)}
+                onAnalysis={setResourcesTodo}
                 onDelete={setDeletingTodo}
                 onMoveToStatus={(todo, status) =>
-                  updateTodo.mutate({ todoId: todo.id, changes: { status } })
+                  updateStatus.mutate({ todo, status })
                 }
                 onMoveToSprint={(todo, sprintId) =>
                   updateTodo.mutate({ todoId: todo.id, changes: { sprintId } })
                 }
+                onDragStateChange={setDraggingTodo}
               />
             )}
           </section>
+          </PresenceSurface>
         </motion.main>
       </div>
-
-      {editOpen ? (
-        <ProjectFormDialog mode="edit" project={project} onClose={() => setEditOpen(false)} />
-      ) : null}
-
-      {deleteOpen ? (
-        <DeleteProjectDialog project={project} onClose={() => setDeleteOpen(false)} />
-      ) : null}
 
       {editingTodo ? (
         <TodoFormDialog
@@ -271,8 +273,12 @@ export function ProjectBacklogPage() {
           todo={editingTodo}
           sprints={sprintChoices}
           sprintsPending={sprints.isPending}
+          canManage={canManage}
+          autoImprove={editingAutoImprove}
           onClose={() => {
             updateTodo.reset();
+            updateStatus.reset();
+            setEditingAutoImprove(false);
             setEditingTodo(null);
           }}
         />
@@ -284,6 +290,10 @@ export function ProjectBacklogPage() {
           todo={deletingTodo}
           onClose={() => setDeletingTodo(null)}
         />
+      ) : null}
+
+      {resourcesTodo ? (
+        <TodoResourcesDialog todo={resourcesTodo} onClose={() => setResourcesTodo(null)} />
       ) : null}
     </ProjectShell>
   );

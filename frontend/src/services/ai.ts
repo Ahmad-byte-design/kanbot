@@ -4,6 +4,7 @@ import type {
   ChatResponse,
   GenerateTodosRequest,
   GenerateTodosResponse,
+  ImproveTodoResponse,
   PlanSprintRequest,
   PlanSprintResponse,
   SprintSummaryResponse,
@@ -36,6 +37,11 @@ export const aiService = {
 
   planSprint(projectId: string, input: PlanSprintRequest): Promise<PlanSprintResponse> {
     return request<PlanSprintResponse>('POST', `/projects/${projectId}/ai/plan-sprint`, input);
+  },
+
+  /** Suggests a better title/description/type/priority/points; nothing is saved. */
+  improveTodo(todoId: string): Promise<ImproveTodoResponse> {
+    return request<ImproveTodoResponse>('POST', `/todos/${todoId}/ai/improve`);
   },
 
   /** Works for active and completed sprints; the response is saved on the sprint. */

@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { Link } from 'react-router';
 import type { Sprint } from '../../../types/api';
 import { PROJECT_ROUTES } from '../../projects';
@@ -39,7 +40,7 @@ export function SprintHistoryCard({ projectId, sprint }: SprintHistoryCardProps)
           <SprintStatusBadge status={sprint.status} withDot={active} />
           {active ? (
             <span className="rounded-full bg-tone-soft px-2 py-0.5 text-[10px] font-medium text-tone">
-              On the board
+              {lt('On the board')}
             </span>
           ) : null}
         </div>
@@ -53,7 +54,7 @@ export function SprintHistoryCard({ projectId, sprint }: SprintHistoryCardProps)
             ·
           </span>
           <span>
-            {stats.totalTodos} {stats.totalTodos === 1 ? 'todo' : 'todos'}
+            {lt('{count} {unit}', { count: stats.totalTodos, unit: stats.totalTodos === 1 ? lt('todo') : lt('todos') })}
           </span>
         </p>
 
@@ -68,13 +69,13 @@ export function SprintHistoryCard({ projectId, sprint }: SprintHistoryCardProps)
         <div className="w-36">
           <div className="flex items-baseline justify-between gap-2 text-[11px]">
             <span className="font-medium tabular-nums text-foreground">
-              {stats.donePoints}/{stats.totalPoints} pts
+              {lt('{done}/{total} pts', { done: stats.donePoints, total: stats.totalPoints })}
             </span>
             <span className="tabular-nums text-muted-foreground">{percent}%</span>
           </div>
           <div
             role="progressbar"
-            aria-label={`${sprint.name} points`}
+            aria-label={lt('{name} points', { name: sprint.name })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={percent}
@@ -89,7 +90,7 @@ export function SprintHistoryCard({ projectId, sprint }: SprintHistoryCardProps)
             />
           </div>
           <p className="mt-1 text-[10px] tabular-nums text-muted-foreground">
-            {stats.doneTodos}/{stats.totalTodos} todos done
+            {lt('{done}/{total} todos done', { done: stats.doneTodos, total: stats.totalTodos })}
           </p>
         </div>
 

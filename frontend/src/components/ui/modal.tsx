@@ -1,3 +1,4 @@
+import { lt } from '../../i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -5,6 +6,13 @@ import { X } from 'lucide-react';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]):not([tabindex="-1"]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Portalled dialogs register here while open. Only the topmost one reacts to
+ * Escape and Tab, so a confirmation can be stacked over another dialog without
+ * both of them closing or fighting over focus.
+ */
+const openModals: string[] = [];
 
 interface ModalProps {
   open: boolean;
@@ -14,6 +22,8 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  /** 0 is the base layer; 1+ stacks a confirmation above an open dialog. */
+  layer?: number;
 }
 
 /**
@@ -28,7 +38,9 @@ export function Modal({
   children,
   footer,
   size = 'md',
+  layer = 0,
 }: ModalProps) {
+  const modalId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -46,6 +58,9 @@ export function Modal({
   useEffect(() => {
     if (!open) return;
 
+    openModals.push(modalId);
+    const isTopmost = () => openModals[openModals.length - 1] === modalId;
+
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const { overflow } = document.body.style;
@@ -58,6 +73,8 @@ export function Modal({
     initial?.focus();
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmost()) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current();
@@ -87,20 +104,27 @@ export function Modal({
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      const index = openModals.indexOf(modalId);
+      if (index !== -1) openModals.splice(index, 1);
       document.removeEventListener('keydown', handleKeyDown);
       document.body.style.overflow = overflow;
       previouslyFocused?.focus();
     };
-  }, [open]);
+  }, [open, modalId]);
 
   return createPortal(
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-5">
+        <div
+          className={[
+            'fixed inset-0 flex items-end justify-center sm:items-center sm:p-5',
+            layer > 0 ? 'z-[60]' : 'z-50',
+          ].join(' ')}
+        >
           <motion.button
             type="button"
             tabIndex={-1}
-            aria-label="Close dialog"
+            aria-label={lt('Close dialog')}
             className="absolute inset-0 cursor-default bg-overlay backdrop-blur-[2px]"
             onClick={onClose}
             initial={reducedMotion ? false : { opacity: 0 }}
@@ -119,7 +143,7 @@ export function Modal({
               size === 'sm'
                 ? 'sm:max-w-sm'
                 : size === 'lg'
-                  ? 'sm:max-w-xl'
+                  ? 'sm:max-w-6xl'
                   : 'sm:max-w-md',
             ].join(' ')}
             initial={reducedMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
@@ -142,7 +166,7 @@ export function Modal({
                 type="button"
                 className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={lt('Close')}
               >
                 <X size={15} strokeWidth={2.2} aria-hidden="true" />
               </button>

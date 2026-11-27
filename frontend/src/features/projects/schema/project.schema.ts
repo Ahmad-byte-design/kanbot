@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lt } from '../../../i18n';
 import { PROJECT_ICONS } from '../../../types/api';
 import { PROJECT_LIMITS } from '../constants/projects.constants';
 
@@ -9,29 +10,29 @@ import { PROJECT_LIMITS } from '../constants/projects.constants';
 export const projectKeySchema = z
   .string()
   .trim()
-  .regex(/^[A-Za-z]{2,6}$/, 'Use 2–6 letters')
+  .regex(/^[A-Za-z]{2,6}$/, { error: () => lt('Use 2–6 letters') })
   .transform((value) => value.toUpperCase());
 
 export const optionalProjectKeySchema = z
   .string()
   .trim()
   .refine((value) => value === '' || /^[A-Za-z]{2,6}$/.test(value), {
-    message: 'Use 2–6 letters',
+    error: () => lt('Use 2–6 letters'),
   })
   .transform((value) => value.toUpperCase());
 
 const nameSchema = z
   .string()
   .trim()
-  .min(1, 'Name is required')
-  .max(PROJECT_LIMITS.nameMax, `Keep the name under ${PROJECT_LIMITS.nameMax} characters`);
+  .min(1, { error: () => lt('Name is required') })
+  .max(PROJECT_LIMITS.nameMax, { error: () => lt('Keep the name under {max} characters', { max: PROJECT_LIMITS.nameMax }) });
 
 const descriptionSchema = z
   .string()
   .trim()
   .max(
     PROJECT_LIMITS.descriptionMax,
-    `Keep the description under ${PROJECT_LIMITS.descriptionMax} characters`,
+    { error: () => lt('Keep the description under {max} characters', { max: PROJECT_LIMITS.descriptionMax }) },
   );
 
 const backgroundSchema = z.string().nullable().optional();

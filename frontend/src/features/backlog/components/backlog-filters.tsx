@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { SelectField } from '../../../components/ui';
 import {
   TODO_MESSAGES,
@@ -17,11 +18,11 @@ interface BacklogFiltersProps {
 }
 
 const PRIORITY_FILTER_OPTIONS = [
-  { value: '', label: 'All priorities' },
+  { value: '', get label() { return lt('All priorities'); } },
   ...TODO_PRIORITY_OPTIONS,
 ];
 
-const TYPE_FILTER_OPTIONS = [{ value: '', label: 'All types' }, ...TODO_TYPE_OPTIONS];
+const TYPE_FILTER_OPTIONS = [{ value: '', get label() { return lt('All types'); } }, ...TODO_TYPE_OPTIONS];
 
 /** BL-6: instant client-side search across key, title, description and labels. */
 export function BacklogFilters({
@@ -50,15 +51,15 @@ export function BacklogFilters({
                 onChange({ search: '' });
               }
             }}
-            placeholder="Search key, title, description or label…"
-            aria-label="Search backlog"
+            placeholder={lt('Search key, title, description or label…')}
+            aria-label={lt('Search backlog')}
             className="h-9 w-full rounded-md border border-input bg-background pe-8 ps-8 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:appearance-none"
           />
           {filters.search ? (
             <button
               type="button"
               onClick={() => onChange({ search: '' })}
-              aria-label="Clear search"
+              aria-label={lt('Clear search')}
               className="absolute inset-y-0 end-2 my-auto grid size-6 place-items-center rounded text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
               <CloseIcon width={13} height={13} />
@@ -68,14 +69,14 @@ export function BacklogFilters({
 
         <div className="flex items-center gap-2">
           <SelectField
-            aria-label="Filter by priority"
+            aria-label={lt('Filter by priority')}
             value={filters.priority}
             onChange={(value) => onChange({ priority: value as TodoFilters['priority'] })}
             options={PRIORITY_FILTER_OPTIONS}
             className="w-[9.5rem]"
           />
           <SelectField
-            aria-label="Filter by type"
+            aria-label={lt('Filter by type')}
             value={filters.type}
             onChange={(value) => onChange({ type: value as TodoFilters['type'] })}
             options={TYPE_FILTER_OPTIONS}
@@ -87,7 +88,7 @@ export function BacklogFilters({
               onClick={onClear}
               className="h-9 shrink-0 rounded-md px-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Clear
+              {lt('Clear')}
             </button>
           ) : null}
         </div>
@@ -98,7 +99,7 @@ export function BacklogFilters({
           <InfoIcon width={13} height={13} className="shrink-0" />
           <span>{TODO_MESSAGES.dragDisabled}</span>
           <span className="ms-auto tabular-nums" aria-live="polite">
-            Showing {resultCount} of {totalCount}
+            {lt('Showing {result} of {total}', { result: resultCount, total: totalCount })}
           </span>
         </div>
       ) : null}

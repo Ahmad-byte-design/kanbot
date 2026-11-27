@@ -1,3 +1,4 @@
+import { lt } from '../../i18n';
 import { Alert } from './alert';
 import { Button } from './button';
 import { Modal } from './modal';
@@ -13,6 +14,8 @@ interface ConfirmDialogProps {
   loading?: boolean;
   error?: string | null;
   destructive?: boolean;
+  /** Stack the confirmation above an already-open dialog. */
+  layer?: number;
 }
 
 /** A small confirmation dialog for irreversible actions. */
@@ -23,10 +26,11 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
-  cancelLabel = 'Cancel',
+  cancelLabel = lt('Cancel'),
   loading = false,
   error,
   destructive = false,
+  layer = 0,
 }: ConfirmDialogProps) {
   return (
     <Modal
@@ -35,6 +39,7 @@ export function ConfirmDialog({
       title={title}
       description={description}
       size="sm"
+      layer={layer}
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} data-autofocus>

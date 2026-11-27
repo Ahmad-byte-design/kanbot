@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { lt } from '../../../i18n';
 import { SPRINT_LIMITS } from '../constants/sprints.constants';
 import type { SprintFormValues } from '../types/sprints.types';
 
@@ -17,7 +18,7 @@ const optionalDate = z
   .string()
   .trim()
   .refine((value) => value === '' || isCalendarDate(value), {
-    message: 'Use the format YYYY-MM-DD',
+    error: () => lt('Use the format YYYY-MM-DD'),
   });
 
 export const sprintFormSchema = z
@@ -25,12 +26,12 @@ export const sprintFormSchema = z
     name: z
       .string()
       .trim()
-      .min(1, 'Name is required')
-      .max(SPRINT_LIMITS.nameMax, `Keep the name under ${SPRINT_LIMITS.nameMax} characters`),
+      .min(1, { error: () => lt('Name is required') })
+      .max(SPRINT_LIMITS.nameMax, { error: () => lt('Keep the name under {max} characters', { max: SPRINT_LIMITS.nameMax }) }),
     goal: z
       .string()
       .trim()
-      .max(SPRINT_LIMITS.goalMax, `Keep the goal under ${SPRINT_LIMITS.goalMax} characters`),
+      .max(SPRINT_LIMITS.goalMax, { error: () => lt('Keep the goal under {max} characters', { max: SPRINT_LIMITS.goalMax }) }),
     startDate: optionalDate,
     endDate: optionalDate,
   })
@@ -39,7 +40,7 @@ export const sprintFormSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['endDate'],
-        message: 'End date must be on or after the start date',
+        message: lt('End date must be on or after the start date'),
       });
     }
   });
@@ -57,7 +58,7 @@ export function sprintRequestFromValues(values: SprintFormValues) {
 const requiredDate = z
   .string()
   .trim()
-  .refine(isCalendarDate, 'Use the format YYYY-MM-DD');
+  .refine(isCalendarDate, { error: () => lt('Use the format YYYY-MM-DD') });
 
 export const startSprintSchema = z
   .object({
@@ -69,7 +70,7 @@ export const startSprintSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['endDate'],
-        message: 'End date must be on or after the start date',
+        message: lt('End date must be on or after the start date'),
       });
     }
   });

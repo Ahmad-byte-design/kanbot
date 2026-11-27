@@ -9,7 +9,8 @@ import { AiDisclaimer, SourceBadge } from './ai-bits';
 interface SummaryContentProps {
   summary: SprintSummary;
   regenerating: boolean;
-  onRegenerate: () => void;
+  /** Omitted for group members, who may read but not regenerate. */
+  onRegenerate?: () => void;
 }
 
 /** The rendered Markdown plus its provenance, shared by the dialog and report. */
@@ -18,16 +19,18 @@ export function SummaryContent({ summary, regenerating, onRegenerate }: SummaryC
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SourceBadge source={summary.source} />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={onRegenerate}
-          loading={regenerating}
-        >
-          <RefreshIcon width={13} height={13} />
-          {AI_MESSAGES.summaryRegenerate}
-        </Button>
+        {onRegenerate ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRegenerate}
+            loading={regenerating}
+          >
+            <RefreshIcon width={13} height={13} />
+            {AI_MESSAGES.summaryRegenerate}
+          </Button>
+        ) : null}
       </div>
 
       <div className="rounded-xl border border-tone/25 bg-tone-soft/25 px-4 py-3.5">

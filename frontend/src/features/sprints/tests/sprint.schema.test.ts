@@ -10,6 +10,7 @@ import {
   formatSprintRange,
   nextSprintName,
   progressPercent,
+  revealDelta,
   todayIso,
 } from '../lib/sprint-meta';
 import { moveBoardTodo } from '../lib/sprint-cache';
@@ -187,6 +188,32 @@ describe('sprint date and stat helpers', () => {
   it('uses the first story point value from the shared contract', () => {
     expect(STORY_POINTS).toContain(3);
     expect(STORY_POINTS).toContain(13);
+  });
+});
+
+describe('board horizontal reveal', () => {
+  const viewport = { left: 0, right: 100 };
+
+  it('leaves an already visible column alone', () => {
+    expect(revealDelta(viewport, { left: 10, right: 90 })).toBe(0);
+    expect(revealDelta(viewport, { left: 4, right: 96 })).toBe(0);
+  });
+
+  it('scrolls left only as far as the column edge needs', () => {
+    expect(revealDelta(viewport, { left: -40, right: 60 })).toBe(-44);
+  });
+
+  it('scrolls right only as far as the column edge needs', () => {
+    expect(revealDelta(viewport, { left: 40, right: 140 })).toBe(44);
+  });
+
+  it('aligns the leading edge when the column is wider than the viewport', () => {
+    expect(revealDelta(viewport, { left: -30, right: 130 })).toBe(-34);
+  });
+
+  it('accepts a custom gutter', () => {
+    expect(revealDelta(viewport, { left: 2, right: 98 }, 0)).toBe(0);
+    expect(revealDelta(viewport, { left: 2, right: 98 }, 4)).toBe(-2);
   });
 });
 

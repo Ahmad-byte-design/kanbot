@@ -4,6 +4,7 @@ import type {
   CreateTodoRequest,
   MoveTodoRequest,
   Todo,
+  TodoAnalysisResponse,
   TodoListResponse,
   UpdateTodoRequest,
 } from '../types/api';
@@ -43,8 +44,21 @@ export const todosService = {
     return request<TodoResponse>('PATCH', `/todos/${todoId}`, input);
   },
 
+  /**
+   * BL-8: the only write a Group Member may perform. The body is strict, so
+   * callers must not send any field other than `status`.
+   */
+  updateStatus(todoId: string, status: string): Promise<TodoResponse> {
+    return request<TodoResponse>('PATCH', `/todos/${todoId}/status`, { status });
+  },
+
   move(todoId: string, input: MoveTodoRequest): Promise<TodoResponse> {
     return request<TodoResponse>('POST', `/todos/${todoId}/move`, input);
+  },
+
+  /** GET /todos/:id/analysis — curated articles, docs and repos for this todo. */
+  analyze(todoId: string): Promise<TodoAnalysisResponse> {
+    return request<TodoAnalysisResponse>('GET', `/todos/${todoId}/analysis`);
   },
 
   remove(todoId: string): Promise<void> {

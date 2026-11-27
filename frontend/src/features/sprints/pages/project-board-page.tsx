@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
@@ -13,7 +14,10 @@ import {
   projectToneClass,
   useProject,
 } from '../../projects';
+import { canManageProject } from '../../projects/lib/project-access';
+import { PresenceSurface } from '../../presence';
 import { TodoFormDialog } from '../../backlog/components/todo-form-dialog';
+import { TodoResourcesDialog } from '../../backlog/components/todo-resources-dialog';
 import { SummarizeSprintDialog } from '../../ai/components/summarize-sprint-dialog';
 import { SPRINT_MESSAGES } from '../constants/sprints.constants';
 import { useSprintBoard } from '../hooks/use-sprint-board';
@@ -40,8 +44,14 @@ export function ProjectBoardPage() {
   const activeSprint = findActiveSprint(sprints.data ?? []);
   const board = useSprintBoard(projectId, activeSprint?.id);
   const planned = plannedSprints(sprints.data ?? []);
+  const presenceSurface = board.data?.sprint.id
+    ? `board:${board.data.sprint.id}`
+    : activeSprint
+      ? `board:${activeSprint.id}`
+      : 'board';
 
   const [editingTodo, setEditingTodo] = useState<Todo | null>(null);
+  const [resourcesTodo, setResourcesTodo] = useState<Todo | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
 
@@ -52,7 +62,7 @@ export function ProjectBoardPage() {
     return (
       <ProjectErrorState
         notFound={notFound}
-        message={errorMessage(error, 'The project could not be loaded.')}
+        message={errorMessage(error, lt('The project could not be loaded.'))}
         onRetry={() => void refetch()}
       />
     );
@@ -60,9 +70,10 @@ export function ProjectBoardPage() {
 
   const sprint = board.data?.sprint ?? activeSprint;
   const boardFailed = Boolean(board.error);
+  const canManage = canManageProject(project);
 
   return (
-    <ProjectShell project={project}>
+    <ProjectShell project={project} surfaceId={presenceSurface}>
       <div className={projectToneClass(project.id)}>
         <ProjectWorkspaceHeader project={project} />
 
@@ -77,7 +88,7 @@ export function ProjectBoardPage() {
           ) : sprints.error ? (
             <div className="rounded-lg border border-border bg-card px-6 py-8 text-center">
               <h2 className="font-display text-lg font-semibold text-foreground">
-                Could not load the sprint
+                {lt('Could not load the sprint')}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
                 {errorMessage(sprints.error)}
@@ -88,7 +99,7 @@ export function ProjectBoardPage() {
                 className="mt-5"
                 onClick={() => void sprints.refetch()}
               >
-                Try again
+                {lt('Try again')}
               </Button>
             </div>
           ) : !sprint ? (
@@ -98,14 +109,14 @@ export function ProjectBoardPage() {
           ) : boardFailed || !board.data ? (
             <div className="rounded-lg border border-border bg-card px-6 py-8 text-center">
               <h2 className="font-display text-lg font-semibold text-foreground">
-                Could not load the board
+                {lt('Could not load the board')}
               </h2>
               <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-                {errorMessage(board.error, 'The sprint board could not be loaded.')}
+                {errorMessage(board.error, lt('The sprint board could not be loaded.'))}
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <Button type="button" variant="outline" onClick={() => void board.refetch()}>
-                  Try again
+                  {lt('Try again')}
                 </Button>
                 <Link
                   to={PROJECT_ROUTES.sprints(project.id)}
@@ -121,7 +132,7 @@ export function ProjectBoardPage() {
                 <div className="mb-3">
                   <Alert
                     variant="error"
-                    message={`Could not refresh the board. ${errorMessage(board.error)}`}
+                    message={lt('Could not refresh the board. {error}', { error: errorMessage(board.error) })}
                     onClose={() => void board.refetch()}
                   />
                 </div>
@@ -130,15 +141,20 @@ export function ProjectBoardPage() {
               <SprintBoardHeader
                 projectId={project.id}
                 sprint={board.data.sprint}
+                canManage={canManage}
                 onComplete={() => setCompleteOpen(true)}
                 onSummarize={() => setSummaryOpen(true)}
               />
-              <SprintBoard
-                projectId={project.id}
-                sprintId={board.data.sprint.id}
-                board={board.data}
-                onOpen={setEditingTodo}
-              />
+              <PresenceSurface className="relative">
+                <SprintBoard
+                  projectId={project.id}
+                  sprintId={board.data.sprint.id}
+                  board={board.data}
+                  canManage={canManage}
+                  onOpen={setEditingTodo}
+                  onAnalysis={setResourcesTodo}
+                />
+              </PresenceSurface>
             </>
           )}
         </motion.main>
@@ -168,8 +184,13 @@ export function ProjectBoardPage() {
           todo={editingTodo}
           sprints={sprints.data ?? []}
           sprintsPending={sprints.isPending}
+          canManage={canManage}
           onClose={() => setEditingTodo(null)}
         />
+      ) : null}
+
+      {resourcesTodo ? (
+        <TodoResourcesDialog todo={resourcesTodo} onClose={() => setResourcesTodo(null)} />
       ) : null}
     </ProjectShell>
   );

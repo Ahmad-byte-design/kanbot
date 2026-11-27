@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import type { Todo } from '../../../types/api';
 import { useProjectStatuses } from '../../projects/context/project-statuses-context';
 import {
@@ -12,7 +13,7 @@ import {
   TODO_TYPE_LABELS,
   TODO_TYPE_STYLES,
 } from '../constants/backlog.constants';
-import { BookIcon, BugIcon, TaskIcon } from '../../../assets/icons';
+import { BookIcon, BugIcon, LayersIcon, SparklesIcon, TaskIcon } from '../../../assets/icons';
 
 const TAG_BASE =
   'inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.05em] uppercase';
@@ -21,6 +22,8 @@ const TYPE_ICONS = {
   task: TaskIcon,
   story: BookIcon,
   bug: BugIcon,
+  epic: LayersIcon,
+  enhancement: SparklesIcon,
 } as const;
 
 /** The type glyph, tinted with the same token as the type badge. */
@@ -69,8 +72,8 @@ export function PointsBadge({ points }: { points: number | null }) {
   return (
     <span
       className="inline-flex min-w-6 items-center justify-center rounded-md border border-border bg-background px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-muted-foreground"
-      aria-label={`${points} story points`}
-      title={`${points} story points`}
+      aria-label={lt('{points} story points', { points })}
+      title={lt('{points} story points', { points })}
     >
       {points}
     </span>

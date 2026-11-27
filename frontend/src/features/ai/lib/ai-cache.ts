@@ -3,6 +3,7 @@ import type { AiSource, SprintSummaryResponse } from '../../../types/api';
 import { projectKeys } from '../../projects/query-keys';
 import { todoKeys } from '../../backlog/query-keys';
 import { sprintKeys } from '../../sprints/query-keys';
+import { lt } from '../../../i18n';
 
 /**
  * AI writes flow through the same caches as manual edits: bulk-created todos
@@ -50,5 +51,5 @@ export function formatGeneratedAt(value: string): string {
 }
 
 export function sourceLabel(source: AiSource | null | undefined): string {
-  return source === 'ai' ? 'AI' : 'Mock AI';
+  return source === 'ai' ? lt('AI') : lt('Mock AI');
 }

@@ -45,6 +45,12 @@ let projectId = '';
 let sprintId = '';
 let nextSprintId = '';
 const ids: string[] = [];
+let saraToken = '';
+let mayaToken = '';
+let mayaId = '';
+let groupId = '';
+let groupProjectId = '';
+let groupTodoId = '';
 
 console.log('Kanbot API smoke test');
 
@@ -68,6 +74,7 @@ await step('auth: guard, register, duplicate, login, me', async () => {
   const login = await call('POST', '/auth/login', { email: 'sara@test.dev', password: 'password123' });
   assert.equal(login.status, 200);
   token = login.json.token;
+  saraToken = token;
   assert.equal((await call('GET', '/auth/me')).json.user.name, 'Sara');
 });
 
@@ -115,6 +122,17 @@ await step('todos: reorder backlog with move', async () => {
   assert.equal(keys[0], 'Settings page');
 });
 
+await step('todos: analysis returns curated resources', async () => {
+  const r = await call('GET', `/todos/${ids[0]}/analysis`);
+  assert.equal(r.status, 200);
+  assert.equal(r.json.todoId, ids[0]);
+  assert.ok(r.json.topics.includes('authentication and JWT'));
+  assert.ok(r.json.resources.length >= 3);
+  assert.ok(r.json.resources.every((resource: { url: string }) => resource.url.startsWith('https://')));
+  assert.equal(r.json.searchLinks.length, 3);
+  assert.equal((await call('GET', '/todos/does-not-exist/analysis')).status, 404);
+});
+
 await step('sprints: create with todos, start, one active only', async () => {
   const s = await call('POST', `/projects/${projectId}/sprints`, { goal: 'Auth', todoIds: [ids[0], ids[1], ids[2]] });
   assert.equal(s.status, 201);
@@ -153,9 +171,9 @@ await step('board: columns, drag between columns, patch status', async () => {
 
 await step('ai: status, generate todos, plan sprint, chat (mock)', async () => {
   assert.equal((await call('GET', '/ai/status')).json.mode, 'mock');
-  const gen = await call('POST', `/projects/${projectId}/ai/generate-todos`, { prompt: 'User profile page', count: 4 });
+  const gen = await call('POST', `/projects/${projectId}/ai/generate-todos`, { prompt: 'User profile page' });
   assert.equal(gen.status, 200);
-  assert.equal(gen.json.todos.length, 4);
+  assert.ok(gen.json.todos.length > 0);
   assert.equal(gen.json.source, 'mock');
   const list = await call('POST', `/projects/${projectId}/ai/generate-todos`, { prompt: '- add avatar\n- fix crash on save\n- edit bio' });
   assert.equal(list.json.todos.length, 3);
@@ -198,11 +216,161 @@ await step('delete: planned sprint returns todos to backlog, todo delete, 404s',
   assert.equal((await call('GET', '/nope')).status, 404);
 });
 
+await step('groups: create, add member, create group project', async () => {
+  token = saraToken;
+  const created = await call('POST', '/groups', { name: 'Kanbot Team', description: 'Shared work' });
+  assert.equal(created.status, 201);
+  groupId = created.json.group.id;
+  assert.equal(created.json.group.role, 'owner');
+  assert.equal(created.json.group.memberCount, 1);
+  assert.equal(created.json.group.projectCount, 0);
+
+  assert.equal((await call('POST', `/groups/${groupId}/members`, { email: 'nobody@test.dev' })).status, 400);
+  const maya = await call('POST', '/auth/register', { name: 'Maya', email: 'maya@test.dev', password: 'password123' });
+  mayaToken = maya.json.token;
+  mayaId = maya.json.user.id;
+
+  token = saraToken;
+  const added = await call('POST', `/groups/${groupId}/members`, { email: 'maya@test.dev' });
+  assert.equal(added.status, 201);
+  assert.equal(added.json.member.role, 'member');
+  assert.equal((await call('POST', `/groups/${groupId}/members`, { email: 'maya@test.dev' })).status, 409);
+  assert.equal((await call('POST', `/groups/${groupId}/members`, { email: 'sara@test.dev' })).status, 400);
+  const members = await call('GET', `/groups/${groupId}/members`);
+  assert.deepEqual(members.json.members.map((m: { role: string }) => m.role), ['owner', 'member']);
+
+  const gp = await call('POST', '/projects', { name: 'Team Site', groupId });
+  assert.equal(gp.status, 201);
+  groupProjectId = gp.json.project.id;
+  assert.equal(gp.json.project.groupId, groupId);
+  assert.equal(gp.json.project.access, 'owner');
+  assert.equal(gp.json.project.group.name, 'Kanbot Team');
+  assert.equal((await call('GET', `/groups/${groupId}/projects`)).json.projects.length, 1);
+
+  const todo = await call('POST', `/projects/${groupProjectId}/todos`, { title: 'Team task' });
+  groupTodoId = todo.json.todo.id;
+  // Sara also owns the auto group backing her first personal project.
+  assert.equal((await call('GET', '/groups')).json.groups.length, 2);
+});
+
+await step('groups: member can read and update status only', async () => {
+  token = mayaToken;
+  const groups = await call('GET', '/groups');
+  assert.equal(groups.json.groups.length, 1);
+  assert.equal(groups.json.groups[0].role, 'member');
+  assert.equal((await call('GET', `/groups/${groupId}`)).status, 200);
+  assert.equal((await call('GET', `/groups/${groupId}/members`)).json.members.length, 2);
+
+  const project = await call('GET', `/projects/${groupProjectId}`);
+  assert.equal(project.status, 200);
+  assert.equal(project.json.project.access, 'member');
+  assert.equal((await call('GET', `/projects/${groupProjectId}/todos`)).status, 200);
+  assert.equal((await call('GET', `/todos/${groupTodoId}`)).status, 200);
+  assert.equal((await call('GET', '/projects')).json.projects.some((p: { id: string }) => p.id === groupProjectId), true);
+
+  // Owner-only writes are rejected even when called directly.
+  assert.equal((await call('PATCH', `/projects/${groupProjectId}`, { name: 'Hack' })).status, 403);
+  assert.equal((await call('POST', `/projects/${groupProjectId}/todos`, { title: 'Nope' })).status, 403);
+  assert.equal((await call('POST', `/projects/${groupProjectId}/todos/bulk`, { todos: [{ title: 'Nope' }] })).status, 403);
+  assert.equal((await call('PATCH', `/todos/${groupTodoId}`, { title: 'Nope' })).status, 403);
+  assert.equal((await call('POST', `/todos/${groupTodoId}/move`, { position: 0 })).status, 403);
+  assert.equal((await call('DELETE', `/todos/${groupTodoId}`)).status, 403);
+  assert.equal((await call('POST', `/projects/${groupProjectId}/sprints`, {})).status, 403);
+  assert.equal((await call('PATCH', `/groups/${groupId}`, { name: 'Hack' })).status, 403);
+  assert.equal((await call('DELETE', `/groups/${groupId}`)).status, 403);
+  assert.equal((await call('POST', `/projects/${groupProjectId}/ai/generate-todos`, { prompt: 'more work' })).status, 403);
+  assert.equal((await call('POST', `/projects/${groupProjectId}/ai/plan-sprint`, { capacity: 5 })).status, 403);
+
+  const updated = await call('PATCH', `/todos/${groupTodoId}/status`, { status: 'in_progress' });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.json.todo.status, 'in_progress');
+  assert.equal((await call('PATCH', `/todos/${groupTodoId}/status`, { status: 'done', title: 'Hack' })).status, 400);
+
+  assert.equal(
+    (await call('POST', `/projects/${groupProjectId}/ai/chat`, { messages: [{ role: 'user', content: 'How is it going?' }] })).status,
+    200,
+  );
+
+  // Personal projects stay private.
+  assert.equal((await call('GET', `/projects/${projectId}`)).status, 404);
+});
+
+await step('groups: removal and leaving revoke access immediately', async () => {
+  token = saraToken;
+  assert.equal((await call('DELETE', `/groups/${groupId}/members/${mayaId}`)).status, 204);
+  token = mayaToken;
+  assert.equal((await call('GET', `/groups/${groupId}`)).status, 404);
+  assert.equal((await call('GET', `/projects/${groupProjectId}`)).status, 404);
+  assert.equal((await call('GET', `/todos/${groupTodoId}`)).status, 404);
+
+  token = saraToken;
+  assert.equal((await call('POST', `/groups/${groupId}/members`, { email: 'maya@test.dev' })).status, 201);
+  token = mayaToken;
+  assert.equal((await call('POST', `/groups/${groupId}/leave`)).status, 204);
+  assert.equal((await call('GET', `/projects/${groupProjectId}`)).status, 404);
+  assert.equal((await call('GET', '/groups')).json.groups.length, 0);
+
+  token = saraToken;
+  assert.equal((await call('POST', `/groups/${groupId}/leave`)).status, 409);
+});
+
+await step('groups: delete cascades projects, sprints and todos', async () => {
+  token = saraToken;
+  assert.equal((await call('DELETE', `/groups/${groupId}`)).status, 204);
+  assert.equal((await call('GET', `/groups/${groupId}`)).status, 404);
+  assert.equal((await call('GET', `/projects/${groupProjectId}`)).status, 404);
+  assert.equal((await call('GET', `/todos/${groupTodoId}`)).status, 404);
+});
+
+await step('projects: add and remove members on the shared project', async () => {
+  token = saraToken;
+  const created = await call('POST', '/projects', { name: 'Shared Roadmap' });
+  assert.equal(created.status, 201);
+  const sharedProjectId = created.json.project.id;
+  assert.equal(typeof created.json.project.groupId, 'string');
+  assert.equal(created.json.project.group.memberCount, 1);
+  const before = await call('GET', `/projects/${sharedProjectId}/members`);
+  assert.deepEqual(before.json.members.map((m: { role: string }) => m.role), ['owner']);
+
+  const nina = await call('POST', '/auth/register', { name: 'Nina', email: 'nina@test.dev', password: 'password123' });
+  const ninaToken = nina.json.token;
+  const added = await call('POST', `/projects/${sharedProjectId}/members`, { email: 'nina@test.dev' });
+  assert.equal(added.status, 201);
+  assert.equal(added.json.member.role, 'member');
+  const ninaId = (added.json.member as { userId: string }).userId;
+  const ownerId = (before.json.members[0] as { userId: string }).userId;
+  assert.equal((await call('POST', `/projects/${sharedProjectId}/members`, { email: 'nina@test.dev' })).status, 409);
+
+  token = ninaToken;
+  const shared = await call('GET', `/projects/${sharedProjectId}`);
+  assert.equal(shared.status, 200);
+  assert.equal(shared.json.project.access, 'member');
+  assert.equal(shared.json.project.group.memberCount, 2);
+  assert.equal((await call('GET', `/projects/${sharedProjectId}/members`)).json.members.length, 2);
+  assert.equal((await call('PATCH', `/projects/${sharedProjectId}`, { name: 'Hack' })).status, 403);
+  assert.equal((await call('DELETE', `/projects/${sharedProjectId}/members/${ninaId}`)).status, 403);
+
+  token = saraToken;
+  assert.equal((await call('DELETE', `/projects/${sharedProjectId}/members/${ownerId}`)).status, 400);
+  assert.equal((await call('DELETE', `/projects/${sharedProjectId}/members/unknown-id`)).status, 404);
+  assert.equal((await call('DELETE', `/projects/${sharedProjectId}/members/${ninaId}`)).status, 204);
+  assert.equal((await call('GET', `/projects/${sharedProjectId}/members`)).json.members.length, 1);
+  token = ninaToken;
+  assert.equal((await call('GET', `/projects/${sharedProjectId}`)).status, 404);
+
+  token = saraToken;
+  assert.equal((await call('DELETE', `/projects/${sharedProjectId}`)).status, 204);
+  assert.equal((await call('GET', `/projects/${sharedProjectId}`)).status, 404);
+  // The auto group is removed with its only project.
+  assert.equal((await call('GET', '/groups')).json.groups.length, 1);
+});
+
 await step("isolation: another user can't see the project", async () => {
   const other = await call('POST', '/auth/register', { name: 'Omar', email: 'omar@test.dev', password: 'password123' });
   token = other.json.token;
   assert.equal((await call('GET', `/projects/${projectId}`)).status, 404);
   assert.equal((await call('GET', `/todos/${ids[0]}`)).status, 404);
+  assert.equal((await call('GET', `/todos/${ids[0]}/analysis`)).status, 404);
   assert.equal((await call('GET', '/projects')).json.projects.length, 0);
 });
 

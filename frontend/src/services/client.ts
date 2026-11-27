@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type AxiosInstance } from 'axios';
 import type { ApiErrorBody, ErrorCode } from '../types/api';
+import { lt } from '../i18n';
 
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/+$/, '') ||
@@ -92,7 +93,7 @@ function toApiError(error: AxiosError<ApiErrorBody>): ApiError {
     return new ApiError(
       0,
       'NETWORK_ERROR',
-      timedOut ? 'The server took too long to respond.' : 'Cannot reach the server. Is it running?',
+      timedOut ? lt('The server took too long to respond.') : lt('Cannot reach the server. Is it running?'),
     );
   }
 
@@ -100,7 +101,7 @@ function toApiError(error: AxiosError<ApiErrorBody>): ApiError {
   return new ApiError(
     status,
     data?.error?.code ?? 'INTERNAL_ERROR',
-    data?.error?.message ?? 'Something went wrong. Please try again.',
+    data?.error?.message ?? lt('Something went wrong. Please try again.'),
     data?.error?.details ?? [],
   );
 }
@@ -142,7 +143,7 @@ export function fieldErrors(error: unknown): Record<string, string> {
   return Object.fromEntries(error.details.map((detail) => [detail.path, detail.message]));
 }
 
-export function errorMessage(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+export function errorMessage(error: unknown, fallback = lt('Something went wrong. Please try again.')): string {
   if (error instanceof ApiError && error.message) return error.message;
   if (error instanceof Error && error.message) return error.message;
   return fallback;

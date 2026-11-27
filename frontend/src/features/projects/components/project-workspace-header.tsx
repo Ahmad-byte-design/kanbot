@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { motion } from 'framer-motion';
@@ -8,6 +9,8 @@ import { projectIcon } from '../lib/status-meta';
 import type { ProjectListItem } from '../types/projects.types';
 import { ProjectMark } from './project-mark';
 import { AssistantTrigger } from '../../ai/components/assistant-trigger';
+import { PresenceRoster } from '../../presence';
+import { AddProjectMemberButton } from './add-project-member-button';
 
 interface ProjectWorkspaceHeaderProps {
   project: ProjectListItem;
@@ -32,15 +35,15 @@ export function ProjectWorkspaceHeader({
   return (
     <header
       className={[
-        'sticky top-0 z-20 overflow-hidden border-b border-border/70 bg-card/75 backdrop-blur-xl',
+        'sticky top-0 z-30 border-b border-border/70 bg-card/75 backdrop-blur-xl',
         projectToneClass(project.id),
       ].join(' ')}
     >
       <div className="relative flex min-h-12 flex-wrap items-center gap-2 px-3 py-1.5 sm:px-5">
         <Link
           to={PROJECT_ROUTES.list}
-          aria-label="All projects"
-          title="All projects"
+          aria-label={lt('All projects')}
+          title={lt('All projects')}
           className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeftIcon width={15} height={15} className="rtl:rotate-180" />
@@ -80,6 +83,8 @@ export function ProjectWorkspaceHeader({
         </div>
 
         <div className="ms-auto flex shrink-0 items-center gap-1.5">
+          <AddProjectMemberButton project={project} />
+          <PresenceRoster projectId={project.id} />
           <AssistantTrigger />
           {actions}
         </div>

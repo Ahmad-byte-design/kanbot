@@ -12,6 +12,8 @@ export const todoKeys = {
   backlog: (projectId: string) => [...todoKeys.all, 'backlog', projectId] as const,
   /** All todos of a project; the backlog page groups them by sprint. */
   project: (projectId: string) => [...todoKeys.all, 'project', projectId] as const,
+  /** Learning resources for one todo; stable until the todo changes. */
+  analysis: (todoId: string) => [...todoKeys.all, 'analysis', todoId] as const,
 };
 
 export { sprintKeys };

@@ -1,11 +1,25 @@
 /**
- * Resets the database with a demo account and realistic data.   npm run seed
- *   demo@kanbot.dev / password123
- * One project with: a completed sprint (with summary), an active sprint
- * (todos in every column), a planned sprint, and a backlog.
+ * Resets the database with two accounts and two projects shared by both.
+ *   npm run seed
+ *
+ * Accounts:
+ *   demo@kanbot.dev / password123 (owner)
+ *   maya@kanbot.dev / password123 (member)
+ *
+ * Both projects live in the same "Kanbot Team" group, so both accounts see
+ * both projects. Each project has sprints (active, planned and history) plus
+ * a backlog with todos ready to plan.
  */
 import { randomUUID } from 'node:crypto';
-import { db, type Data, type ProjectRecord, type SprintRecord, type TodoRecord } from '../db/store.js';
+import {
+  db,
+  type Data,
+  type GroupMembershipRecord,
+  type GroupRecord,
+  type ProjectRecord,
+  type SprintRecord,
+  type TodoRecord,
+} from '../db/store.js';
 import { hashPassword } from '../lib/password.js';
 import { addDays, today } from '../services/board.service.js';
 import { DEFAULT_PROJECT_STATUSES } from '../types/api.js';
@@ -14,7 +28,7 @@ import type { StoryPoints, TodoPriority, TodoStatus, TodoType } from '../types/a
 const iso = (date: string) => `${date}T09:00:00.000Z`;
 const t0 = today();
 
-const user = {
+const owner = {
   id: randomUUID(),
   name: 'Demo Student',
   email: 'demo@kanbot.dev',
@@ -22,114 +36,165 @@ const user = {
   createdAt: iso(addDays(t0, -30)),
 };
 
-const project: ProjectRecord = {
+const teammate = {
   id: randomUUID(),
-  userId: user.id,
-  name: 'Kanbot Web App',
-  key: 'KAN',
-  description: 'Building the Kanbot frontend: auth, backlog, sprint board and the AI assistant.',
-  background: 'bg-6',
-  icon: 'rocket',
-  statuses: [
-    { id: 'todo', name: 'To do', color: 'slate', done: false, order: 0 },
-    { id: 'in_progress', name: 'In progress', color: 'blue', done: false, order: 1 },
-    { id: 'in_review', name: 'In review', color: 'violet', done: false, order: 2 },
-    { id: 'testing', name: 'Testing', color: 'amber', done: false, order: 3 },
-    { id: 'done', name: 'Done', color: 'green', done: true, order: 4 },
-  ],
-  nextTodoNumber: 1,
-  nextSprintNumber: 4,
-  createdAt: iso(addDays(t0, -30)),
+  name: 'Maya Chen',
+  email: 'maya@kanbot.dev',
+  passwordHash: await hashPassword('password123'),
+  createdAt: iso(addDays(t0, -20)),
+};
+
+const teamGroup: GroupRecord = {
+  id: randomUUID(),
+  name: 'Kanbot Team',
+  description: 'A shared workspace where both accounts collaborate on both projects.',
+  ownerId: owner.id,
+  createdAt: iso(addDays(t0, -18)),
   updatedAt: iso(t0),
 };
 
-const sideProject: ProjectRecord = {
-  id: randomUUID(),
-  userId: user.id,
-  name: 'Personal Portfolio',
-  key: 'PORT',
-  description: 'My portfolio website.',
-  background: 'bg-3',
-  icon: 'palette',
-  statuses: DEFAULT_PROJECT_STATUSES.map((status) => ({ ...status })),
-  nextTodoNumber: 1,
-  nextSprintNumber: 1,
-  createdAt: iso(addDays(t0, -10)),
-  updatedAt: iso(addDays(t0, -2)),
+const teamMembership: GroupMembershipRecord = {
+  groupId: teamGroup.id,
+  userId: teammate.id,
+  role: 'member',
+  addedAt: iso(addDays(t0, -17)),
 };
 
-const sprint = (p: Partial<SprintRecord> & Pick<SprintRecord, 'name' | 'status'>): SprintRecord => ({
-  id: randomUUID(),
-  projectId: project.id,
-  goal: '',
-  startDate: null,
-  endDate: null,
-  startedAt: null,
-  completedAt: null,
-  completedStats: null,
-  summary: null,
-  createdAt: iso(addDays(t0, -30)),
-  updatedAt: iso(t0),
-  ...p,
-});
+/** Both projects point at the same shared group, so both accounts can see both. */
+function makeProject(
+  name: string,
+  key: string,
+  description: string,
+  background: string,
+  icon: ProjectRecord['icon'],
+  nextSprintNumber: number,
+): ProjectRecord {
+  return {
+    id: randomUUID(),
+    userId: owner.id,
+    groupId: teamGroup.id,
+    name,
+    key,
+    description,
+    background,
+    icon,
+    statuses: DEFAULT_PROJECT_STATUSES.map((status) => ({ ...status })),
+    nextTodoNumber: 1,
+    nextSprintNumber,
+    createdAt: iso(addDays(t0, -24)),
+    updatedAt: iso(t0),
+  };
+}
 
-const sprint1 = sprint({
+const webProject = makeProject(
+  'Kanbot Web App',
+  'KAN',
+  'The shared Kanbot web app: backlog, sprint board and the AI assistant.',
+  'bg-6',
+  'rocket',
+  4,
+);
+
+const mobileProject = makeProject(
+  'Kanbot Mobile',
+  'MOB',
+  'The shared mobile companion app for planning work on the go.',
+  'bg-2',
+  'box',
+  3,
+);
+
+function sprintFor(
+  projectId: string,
+  values: Partial<SprintRecord> & Pick<SprintRecord, 'name' | 'status'>,
+): SprintRecord {
+  return {
+    id: randomUUID(),
+    projectId,
+    goal: '',
+    startDate: null,
+    endDate: null,
+    startedAt: null,
+    completedAt: null,
+    completedStats: null,
+    summary: null,
+    createdAt: iso(addDays(t0, -22)),
+    updatedAt: iso(t0),
+    ...values,
+  };
+}
+
+const webSprint1 = sprintFor(webProject.id, {
   name: 'Sprint 1',
   status: 'completed',
-  goal: 'Set up the project and authentication',
+  goal: 'Ship the shared project shell and authentication',
   startDate: addDays(t0, -21),
   endDate: addDays(t0, -8),
   startedAt: iso(addDays(t0, -21)),
   completedAt: iso(addDays(t0, -8)),
   completedStats: {
-    totalTodos: 5,
+    totalTodos: 4,
     doneTodos: 4,
-    totalPoints: 16,
+    totalPoints: 13,
     donePoints: 13,
-    byStatus: { todo: 0, in_progress: 1, in_review: 0, done: 4 },
-    carriedOver: 1,
-  },
-  summary: {
-    source: 'mock',
-    generatedAt: iso(addDays(t0, -8)),
-    content: [
-      '## Sprint 1 summary',
-      '**Goal:** Set up the project and authentication',
-      '**Progress:** 4/5 todos, 13/16 points (81%).',
-      '### Highlights',
-      '- **KAN-1** Set up Vite + React + TypeScript\n- **KAN-2** Build the login page\n- **KAN-3** Build the register page\n- **KAN-4** Add the auth guard',
-      '### Not finished',
-      '1 todo(s) were not finished and were carried over.',
-      '### Suggestions',
-      '- Keep todos small (≤ 5 points) so progress is visible every day.',
-    ].join('\n\n'),
+    byStatus: { todo: 0, in_progress: 0, in_review: 0, done: 4 },
+    carriedOver: 0,
   },
 });
-const sprint2 = sprint({
+
+const webSprint2 = sprintFor(webProject.id, {
   name: 'Sprint 2',
   status: 'active',
-  goal: 'A working backlog and sprint board',
+  goal: 'A collaborative backlog and sprint board',
   startDate: addDays(t0, -6),
   endDate: addDays(t0, 8),
   startedAt: iso(addDays(t0, -6)),
 });
-const sprint3 = sprint({ name: 'Sprint 3', status: 'planned', goal: 'Ship the AI assistant' });
 
-type Seed = [title: string, type: TodoType, priority: TodoPriority, points: StoryPoints | null, status: TodoStatus, labels?: string[]];
+const webSprint3 = sprintFor(webProject.id, {
+  name: 'Sprint 3',
+  status: 'planned',
+  goal: 'AI planning and sprint summaries',
+});
+
+const mobileSprint1 = sprintFor(mobileProject.id, {
+  name: 'Sprint 1',
+  status: 'active',
+  goal: 'A usable mobile shell with authentication',
+  startDate: addDays(t0, -4),
+  endDate: addDays(t0, 10),
+  startedAt: iso(addDays(t0, -4)),
+});
+
+const mobileSprint2 = sprintFor(mobileProject.id, {
+  name: 'Sprint 2',
+  status: 'planned',
+  goal: 'Gestures and AI chat on mobile',
+});
+
+type Seed = [
+  title: string,
+  type: TodoType,
+  priority: TodoPriority,
+  points: StoryPoints | null,
+  status: TodoStatus,
+  labels?: string[],
+];
 
 const todos: TodoRecord[] = [];
-function add(p: ProjectRecord, sprintId: string | null, items: Seed[]) {
+
+function add(project: ProjectRecord, sprintId: string | null, items: Seed[]) {
   const orders = new Map<string, number>();
   for (const [title, type, priority, storyPoints, status, labels = []] of items) {
     const list = sprintId === null ? 'backlog' : status;
     const order = orders.get(list) ?? 0;
     orders.set(list, order + 1);
-    const created = iso(addDays(t0, -20 + todos.length % 15));
+    const created = iso(addDays(t0, -20 + (todos.length % 15)));
     todos.push({
       id: randomUUID(),
-      projectId: p.id,
+      projectId: project.id,
       sprintId,
-      key: `${p.key}-${p.nextTodoNumber++}`,
+      key: `${project.key}-${project.nextTodoNumber++}`,
       title,
       description: `${title}. Done when it works, handles loading and error states, and is reviewed.`,
       type,
@@ -137,6 +202,7 @@ function add(p: ProjectRecord, sprintId: string | null, items: Seed[]) {
       priority,
       storyPoints,
       labels,
+      subtasks: [],
       dueDate: null,
       order,
       createdAt: created,
@@ -146,43 +212,77 @@ function add(p: ProjectRecord, sprintId: string | null, items: Seed[]) {
   }
 }
 
-add(project, sprint1.id, [
-  ['Set up Vite + React + TypeScript', 'task', 'high', 2, 'done', ['setup']],
-  ['Build the login page', 'story', 'high', 3, 'done', ['auth']],
-  ['Build the register page', 'story', 'high', 3, 'done', ['auth']],
-  ['Add the auth guard', 'task', 'urgent', 5, 'done', ['auth']],
-]);
-add(project, sprint2.id, [
-  ['Persist the session across reloads', 'task', 'high', 3, 'done', ['auth']], // carried over from Sprint 1
-  ['Projects list page', 'story', 'high', 3, 'done'],
-  ['Backlog list with create todo', 'story', 'high', 5, 'testing', ['backlog']],
-  ['Todo details modal', 'story', 'medium', 5, 'in_progress'],
-  ['Drag and drop between columns', 'story', 'high', 8, 'in_progress', ['board']],
-  ['Sprint progress bar', 'task', 'low', 2, 'todo', ['board']],
-  ['Board shows wrong count after delete', 'bug', 'urgent', 1, 'todo', ['board']],
-]);
-add(project, sprint3.id, [
-  ['AI assistant chat panel', 'story', 'high', 5, 'todo', ['ai']],
-  ['Generate todos with AI', 'story', 'high', 5, 'todo', ['ai']],
-]);
-add(project, null, [
-  ['Plan sprint with AI', 'story', 'high', 5, 'todo', ['ai']],
-  ['Sprint summary with AI', 'story', 'medium', 3, 'todo', ['ai']],
-  ['Complete sprint dialog', 'story', 'high', 3, 'todo'],
-  ['Sprints history page', 'story', 'medium', 3, 'todo'],
-  ['Search and filter the backlog', 'task', 'medium', 3, 'todo', ['backlog']],
-  ['Empty states for every page', 'task', 'low', 2, 'todo'],
-  ['Login button stays disabled after an error', 'bug', 'high', 1, 'todo', ['auth']],
-  ['Dark mode', 'story', 'low', 5, 'todo'],
-  ['Keyboard shortcuts', 'task', 'low', null, 'todo'],
-]);
-add(sideProject, null, [
-  ['Write the About section', 'task', 'medium', 2, 'todo'],
-  ['Add project screenshots', 'task', 'low', 1, 'todo'],
+// ── Kanbot Web App ────────────────────────────────────────────────────────────
+
+add(webProject, webSprint1.id, [
+  ['Set up the design system', 'story', 'high', 3, 'done', ['design']],
+  ['Build the app shell', 'task', 'high', 2, 'done', ['frontend']],
+  ['Add authentication', 'story', 'urgent', 5, 'done', ['auth']],
+  ['Add the project list page', 'story', 'high', 3, 'done'],
 ]);
 
-const data: Data = { users: [user], projects: [project, sideProject], sprints: [sprint1, sprint2, sprint3], todos };
+add(webProject, webSprint2.id, [
+  ['Backlog with create and edit', 'story', 'high', 5, 'in_progress', ['backlog']],
+  ['Sprint board drag and drop', 'story', 'high', 8, 'in_progress', ['board']],
+  ['Realtime collaboration roster', 'story', 'medium', 3, 'in_review', ['presence']],
+  ['AI assistant panel', 'story', 'high', 5, 'todo', ['ai']],
+  ['Fix board count after delete', 'bug', 'urgent', 1, 'testing', ['board']],
+  ['Empty states for every page', 'task', 'low', 2, 'todo'],
+]);
+
+add(webProject, webSprint3.id, [
+  ['Plan a sprint with AI', 'story', 'high', 5, 'todo', ['ai']],
+  ['Generate sprint summaries', 'story', 'medium', 3, 'todo', ['ai']],
+  ['Keyboard shortcuts', 'task', 'low', 2, 'todo'],
+]);
+
+add(webProject, null, [
+  ['Search and filter the backlog', 'task', 'medium', 3, 'todo', ['backlog']],
+  ['Notifications centre', 'story', 'medium', 5, 'todo'],
+  ['Mobile navigation', 'story', 'high', 5, 'todo'],
+  ['Dark mode polish', 'task', 'low', 2, 'todo', ['design']],
+  ['Login button stays disabled after an error', 'bug', 'high', 1, 'todo', ['auth']],
+  ['Export project data', 'task', 'low', 2, 'todo'],
+]);
+
+// ── Kanbot Mobile ─────────────────────────────────────────────────────────────
+
+add(mobileProject, mobileSprint1.id, [
+  ['Mobile app shell', 'story', 'high', 3, 'done'],
+  ['Authentication screens', 'story', 'high', 5, 'in_progress', ['auth']],
+  ['Offline cache', 'story', 'high', 5, 'todo'],
+  ['Push notification spike', 'task', 'medium', 3, 'in_review'],
+  ['Fix iOS safe area', 'bug', 'urgent', 1, 'testing'],
+]);
+
+add(mobileProject, mobileSprint2.id, [
+  ['Sprint board gestures', 'story', 'high', 8, 'todo', ['board']],
+  ['AI chat on mobile', 'story', 'high', 5, 'todo', ['ai']],
+  ['Biometric login', 'story', 'medium', 3, 'todo', ['auth']],
+]);
+
+add(mobileProject, null, [
+  ['Tablet layouts', 'story', 'medium', 5, 'todo'],
+  ['Deep links into a project', 'task', 'medium', 3, 'todo'],
+  ['Crash reporting', 'task', 'low', 2, 'todo'],
+  ['App store screenshots', 'task', 'low', 2, 'todo', ['design']],
+]);
+
+const data: Data = {
+  users: [owner, teammate],
+  groups: [teamGroup],
+  memberships: [teamMembership],
+  projects: [webProject, mobileProject],
+  sprints: [webSprint1, webSprint2, webSprint3, mobileSprint1, mobileSprint2],
+  todos,
+};
+
 db.reset(data);
 await db.flush();
-console.log(`Seeded ${todos.length} todos, 3 sprints, 2 projects.`);
-console.log('Log in with demo@kanbot.dev / password123');
+
+console.log(
+  `Seeded ${todos.length} todos, ${data.sprints.length} sprints, ${data.projects.length} shared projects, 2 accounts.`,
+);
+console.log('Both accounts see both projects:');
+console.log('  demo@kanbot.dev / password123 (owner)');
+console.log('  maya@kanbot.dev / password123 (member)');

@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import type { DragEvent } from 'react';
 import type { Todo, TodoStatus } from '../../../types/api';
 import { CalendarIcon, GripIcon } from '../../../assets/icons';
@@ -11,7 +12,10 @@ interface SprintBoardCardProps {
   isLast: boolean;
   dragging: boolean;
   dropTarget: boolean;
+  /** False for group members: only cross-column status moves are offered. */
+  canManage?: boolean;
   onOpen: (todo: Todo) => void;
+  onAnalysis: (todo: Todo) => void;
   onMoveTop: (todo: Todo) => void;
   onMoveBottom: (todo: Todo) => void;
   onMoveToStatus: (todo: Todo, status: TodoStatus) => void;
@@ -32,7 +36,9 @@ export function SprintBoardCard({
   isLast,
   dragging,
   dropTarget,
+  canManage = true,
   onOpen,
+  onAnalysis,
   onMoveTop,
   onMoveBottom,
   onMoveToStatus,
@@ -108,7 +114,9 @@ export function SprintBoardCard({
             todo={todo}
             isFirst={isFirst}
             isLast={isLast}
+            canManage={canManage}
             onOpen={onOpen}
+            onAnalysis={onAnalysis}
             onMoveTop={onMoveTop}
             onMoveBottom={onMoveBottom}
             onMoveToStatus={onMoveToStatus}
@@ -149,7 +157,7 @@ export function SprintBoardCard({
               'inline-flex items-center gap-1 text-[11px]',
               overdue ? 'font-medium text-destructive' : 'text-muted-foreground',
             ].join(' ')}
-            title={overdue ? 'Overdue' : 'Due date'}
+            title={overdue ? lt('Overdue') : lt('Due date')}
           >
             <CalendarIcon width={12} height={12} />
             {formatDueDate(todo.dueDate)}

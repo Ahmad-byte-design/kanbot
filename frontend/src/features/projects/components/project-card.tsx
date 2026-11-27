@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { Link } from 'react-router';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ProjectListItem } from '../types/projects.types';
@@ -5,8 +6,10 @@ import { projectToneClass } from '../lib/project-tone';
 import { PROJECT_ROUTES } from '../constants/projects.constants';
 import { useBackgroundUrl } from '../hooks/use-backgrounds';
 import { projectBackground, projectIcon } from '../lib/status-meta';
+import { canManageProject, projectGroup } from '../lib/project-access';
 import { ArrowRightIcon, PencilIcon, TrashIcon } from '../../../assets/icons';
 import { ProjectMark } from './project-mark';
+import { AddProjectMemberButton } from './add-project-member-button';
 
 interface ProjectCardProps {
   project: ProjectListItem;
@@ -22,6 +25,11 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
   const { stats } = project;
   const reducedMotion = useReducedMotion();
   const background = useBackgroundUrl(projectBackground(project));
+  const group = projectGroup(project);
+  const canManage = canManageProject(project);
+  const memberCount = group?.memberCount ?? 1;
+  const sharingLabel =
+    memberCount > 1 ? lt('Shared · {count} members', { count: memberCount }) : lt('Private project');
 
   return (
     <motion.li
@@ -48,7 +56,7 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
 
       <Link
         to={PROJECT_ROUTES.backlog(project.id)}
-        aria-label={`Open ${project.name} backlog`}
+        aria-label={lt('Open {name} backlog', { name: project.name })}
         className="absolute inset-0 z-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       />
 
@@ -71,36 +79,43 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
             </div>
           </div>
 
-          <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            <button
-              type="button"
-              onClick={() => onEdit(project)}
-              aria-label={`Edit ${project.name}`}
-              className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <PencilIcon width={14} height={14} />
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(project)}
-              aria-label={`Delete ${project.name}`}
-              className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <TrashIcon width={14} height={14} />
-            </button>
-          </div>
+          {canManage ? (
+            <div className="relative z-10 flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+              <AddProjectMemberButton project={project} iconOnly />
+              <button
+                type="button"
+                onClick={() => onEdit(project)}
+                aria-label={lt('Edit {name}', { name: project.name })}
+                className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PencilIcon width={14} height={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onDelete(project)}
+                aria-label={lt('Delete {name}', { name: project.name })}
+                className="grid size-7 cursor-pointer place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <TrashIcon width={14} height={14} />
+              </button>
+            </div>
+          ) : null}
         </div>
 
+        <p className="mt-2 line-clamp-1 text-[10px] font-medium text-muted-foreground">
+          {sharingLabel}
+        </p>
+
         <p className="mt-2.5 line-clamp-2 min-h-[2.3rem] text-xs leading-relaxed text-muted-foreground">
-          {project.description || 'No description yet.'}
+          {project.description || lt('No description yet.')}
         </p>
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Backlog <strong className="font-semibold tabular-nums text-foreground">{stats.backlogCount}</strong>
+            {lt('Backlog')} <strong className="font-semibold tabular-nums text-foreground">{stats.backlogCount}</strong>
           </span>
           <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-            Todos <strong className="font-semibold tabular-nums text-foreground">{stats.totalTodos}</strong>
+            {lt('Todos')} <strong className="font-semibold tabular-nums text-foreground">{stats.totalTodos}</strong>
           </span>
           {stats.activeSprint ? (
             <span className="inline-flex min-w-0 items-center gap-1 rounded bg-success/10 px-1.5 py-0.5 text-[10px] font-medium text-success">
@@ -108,16 +123,16 @@ export function ProjectCard({ project, onEdit, onDelete }: ProjectCardProps) {
               <span className="truncate">{stats.activeSprint.name}</span>
             </span>
           ) : (
-            <span className="text-[10px] text-muted-foreground">No active sprint</span>
+            <span className="text-[10px] text-muted-foreground">{lt('No active sprint')}</span>
           )}
         </div>
 
         <div className="mt-3 flex items-center justify-between border-t border-border/70 pt-2.5">
           <span className="text-[10px] font-medium text-muted-foreground">
-            {stats.totalTodos === 0 ? 'Empty board' : `${stats.totalTodos - stats.backlogCount} in sprints`}
+            {stats.totalTodos === 0 ? lt('Empty board') : lt('{count} in sprints', { count: stats.totalTodos - stats.backlogCount })}
           </span>
           <span aria-hidden="true" className="inline-flex items-center gap-1 text-[11px] font-semibold text-tone">
-            Open
+            {lt('Open')}
             <ArrowRightIcon width={12} height={12} className="transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
           </span>
         </div>

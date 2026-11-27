@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { useParams } from 'react-router';
@@ -11,6 +12,7 @@ import {
   projectToneClass,
   useProject,
 } from '../../projects';
+import { canManageProject } from '../../projects/lib/project-access';
 import { PlusIcon, SprintIcon } from '../../../assets/icons';
 import { SPRINT_MESSAGES } from '../constants/sprints.constants';
 import { useSprints } from '../hooks/use-sprints';
@@ -34,16 +36,17 @@ export function ProjectSprintsPage() {
     return (
       <ProjectErrorState
         notFound={notFound}
-        message={errorMessage(error, 'The project could not be loaded.')}
+        message={errorMessage(error, lt('The project could not be loaded.'))}
         onRetry={() => void refetch()}
       />
     );
   }
 
   const list = sprints.data ?? [];
+  const canManage = canManageProject(project);
 
   return (
-    <ProjectShell project={project}>
+    <ProjectShell project={project} surfaceId="sprints">
       <div className={projectToneClass(project.id)}>
         <ProjectWorkspaceHeader project={project} />
 
@@ -63,10 +66,12 @@ export function ProjectSprintsPage() {
               </p>
             </div>
 
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              <PlusIcon width={16} height={16} />
-              {SPRINT_MESSAGES.create}
-            </Button>
+            {canManage ? (
+              <Button type="button" onClick={() => setCreateOpen(true)}>
+                <PlusIcon width={16} height={16} />
+                {SPRINT_MESSAGES.create}
+              </Button>
+            ) : null}
           </div>
 
           {sprints.isPending ? (
@@ -81,7 +86,7 @@ export function ProjectSprintsPage() {
           ) : sprints.error ? (
             <div className="mt-4 rounded-lg border border-border bg-card px-6 py-8 text-center">
               <h3 className="font-display text-lg font-semibold text-foreground">
-                Could not load the sprints
+                {lt('Could not load the sprints')}
               </h3>
               <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
                 {errorMessage(sprints.error)}
@@ -92,7 +97,7 @@ export function ProjectSprintsPage() {
                 className="mt-5"
                 onClick={() => void sprints.refetch()}
               >
-                Try again
+                {lt('Try again')}
               </Button>
             </div>
           ) : list.length === 0 ? (
@@ -108,13 +113,13 @@ export function ProjectSprintsPage() {
               </p>
             </div>
           ) : (
-            <section aria-label="All sprints" className="mt-4">
+            <section aria-label={lt('All sprints')} className="mt-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="text-[11px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                  All sprints
+                  {lt('All sprints')}
                 </h3>
                 <p className="text-[11px] tabular-nums text-muted-foreground">
-                  {list.length} {list.length === 1 ? 'sprint' : 'sprints'}
+                  {lt('{count} {unit}', { count: list.length, unit: list.length === 1 ? lt('sprint') : lt('sprints') })}
                 </p>
               </div>
 
@@ -128,7 +133,7 @@ export function ProjectSprintsPage() {
         </motion.main>
       </div>
 
-      {createOpen ? (
+      {createOpen && canManage ? (
         <SprintFormDialog
           mode="create"
           projectId={project.id}

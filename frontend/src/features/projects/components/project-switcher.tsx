@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { PROJECT_ROUTES } from '../constants/projects.constants';
@@ -89,14 +90,14 @@ export function ProjectSwitcher({ current }: ProjectSwitcherProps) {
         <div
           id="project-switcher-menu"
           role="menu"
-          aria-label="Switch project"
+          aria-label={lt('Switch project')}
           className="rise-in absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border border-sidebar-border bg-sidebar shadow-2xl shadow-black/40"
         >
-          <p className="px-3 pt-3 pb-1.5 text-[11px] font-medium text-sidebar-muted">Switch to</p>
+          <p className="px-3 pt-3 pb-1.5 text-[11px] font-medium text-sidebar-muted">{lt('Switch to')}</p>
 
           <div className="max-h-64 overflow-y-auto px-1.5 pb-1.5">
             {isPending ? (
-              <p className="px-2 py-3 text-xs text-sidebar-muted">Loading projects…</p>
+              <p className="px-2 py-3 text-xs text-sidebar-muted">{lt('Loading projects…')}</p>
             ) : (
               projects.map((project) => {
                 const active = project.id === current.id;

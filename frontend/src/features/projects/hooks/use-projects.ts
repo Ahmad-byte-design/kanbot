@@ -8,5 +8,10 @@ export function useProjects() {
   return useQuery<ProjectListItem[]>({
     queryKey: projectKeys.list(),
     queryFn: async () => (await projectsService.list()).projects,
+    // Projects can also be created through the MCP server (Claude), which is a
+    // separate process. Poll the cheap list so those projects appear without a
+    // manual browser refresh.
+    refetchInterval: 15_000,
+    refetchOnWindowFocus: true,
   });
 }

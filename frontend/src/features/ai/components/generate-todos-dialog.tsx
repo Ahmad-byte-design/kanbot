@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Modal, SelectField, TextField } from '../../../components/ui';
@@ -38,7 +39,6 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
   const bulk = useBulkCreateTodos(projectId);
 
   const [prompt, setPrompt] = useState('');
-  const [count, setCount] = useState(String(AI_LIMITS.defaultCount));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [drafts, setDrafts] = useState<DraftTodoRow[] | null>(null);
   const [selectionError, setSelectionError] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
     setErrors({});
     setSelectionError(null);
 
-    const parsed = generateTodosSchema.safeParse({ prompt, count });
+    const parsed = generateTodosSchema.safeParse({ prompt });
     if (!parsed.success) {
       setErrors(zodFieldErrors(parsed.error));
       return;
@@ -109,7 +109,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={saving || pending}>
-            Cancel
+            {lt('Cancel')}
           </Button>
           {drafts ? (
             <>
@@ -145,20 +145,6 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
           data-autofocus
         />
 
-        <TextField
-          label={AI_MESSAGES.countLabel}
-          type="number"
-          value={count}
-          onChange={setCount}
-          error={errors.count}
-          helperText={AI_MESSAGES.countHint}
-          disabled={pending}
-          min={AI_LIMITS.countMin}
-          max={AI_LIMITS.countMax}
-          step={1}
-          className="sm:max-w-48"
-        />
-
         {generate.error ? (
           <AiErrorAlert
             error={generate.error}
@@ -189,14 +175,14 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
               <div className="flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
                 <SourceBadge source={generate.data?.source} />
                 <span>
-                  {selected.length} selected · {draftsTotalPoints(drafts)} pts
+                  {lt('{selected} selected · {points} pts', { selected: selected.length, points: draftsTotalPoints(drafts) })}
                 </span>
               </div>
             </div>
 
             {drafts.length === 0 ? (
               <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
-                No drafts left. Regenerate to try again.
+                {lt('No drafts left. Regenerate to try again.')}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -215,12 +201,12 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
                         onChange={(event) =>
                           updateDraft(row.id, { checked: event.target.checked })
                         }
-                        aria-label={`Include draft ${index + 1}`}
+                        aria-label={lt('Include draft {n}', { n: index + 1 })}
                         className="mt-2.5 size-4 shrink-0 accent-primary"
                       />
                       <div className="min-w-0 flex-1 space-y-2">
                         <TextField
-                          aria-label={`Draft ${index + 1} title`}
+                          aria-label={lt('Draft {n} title', { n: index + 1 })}
                           value={row.title}
                           onChange={(title) => updateDraft(row.id, { title })}
                           maxLength={AI_LIMITS.titleMax}
@@ -235,7 +221,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
 
                         <div className="grid gap-2 sm:grid-cols-3">
                           <SelectField
-                            aria-label={`Draft ${index + 1} type`}
+                            aria-label={lt('Draft {n} type', { n: index + 1 })}
                             value={row.type}
                             onChange={(value) =>
                               updateDraft(row.id, {
@@ -246,7 +232,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
                             disabled={saving}
                           />
                           <SelectField
-                            aria-label={`Draft ${index + 1} priority`}
+                            aria-label={lt('Draft {n} priority', { n: index + 1 })}
                             value={row.priority}
                             onChange={(value) =>
                               updateDraft(row.id, {
@@ -257,7 +243,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
                             disabled={saving}
                           />
                           <SelectField
-                            aria-label={`Draft ${index + 1} points`}
+                            aria-label={lt('Draft {n} points', { n: index + 1 })}
                             value={row.storyPoints === null ? '' : String(row.storyPoints)}
                             onChange={(value) =>
                               updateDraft(row.id, { storyPoints: parsePoints(value) })
@@ -271,7 +257,7 @@ export function GenerateTodosDialog({ projectId, onClose }: GenerateTodosDialogP
                         type="button"
                         onClick={() => removeDraft(row.id)}
                         disabled={saving}
-                        aria-label={`Remove draft ${index + 1}`}
+                        aria-label={lt('Remove draft {n}', { n: index + 1 })}
                         className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                       >
                         <TrashIcon width={14} height={14} />

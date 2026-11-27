@@ -5,6 +5,17 @@
 import { db, type ProjectRecord, type SprintRecord, type TodoRecord, type UserRecord } from '../db/store.js';
 import { conflict, notFound } from '../lib/errors.js';
 import {
+  getOwnedProject,
+  getOwnedSprint,
+  getOwnedTodo,
+  getProjectAccess,
+  getSprintAccess,
+  getTodoAccess,
+  projectRoleOf,
+} from './access.service.js';
+
+export { getOwnedProject, getOwnedSprint, getOwnedTodo };
+import {
   type Project,
   type ProjectStatus,
   type ProjectWithStats,
@@ -23,25 +34,19 @@ export const addDays = (date: string, days: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-// ───────────── Ownership lookups (404 for other users' data, never 403) ─────────────
+// ───────────── Read lookups (owner or group member; 404 outside the caller's scope) ─────────────
 
 export function getProject(userId: string, projectId: string): ProjectRecord {
-  const project = db.data.projects.find((p) => p.id === projectId && p.userId === userId);
-  if (!project) throw notFound('Project');
-  return project;
+  return getProjectAccess(userId, projectId).project;
 }
 
 export function getSprint(userId: string, sprintId: string): { sprint: SprintRecord; project: ProjectRecord } {
-  const sprint = db.data.sprints.find((s) => s.id === sprintId);
-  const project = sprint && db.data.projects.find((p) => p.id === sprint.projectId && p.userId === userId);
-  if (!sprint || !project) throw notFound('Sprint');
+  const { sprint, project } = getSprintAccess(userId, sprintId);
   return { sprint, project };
 }
 
 export function getTodo(userId: string, todoId: string): { todo: TodoRecord; project: ProjectRecord } {
-  const todo = db.data.todos.find((t) => t.id === todoId);
-  const project = todo && db.data.projects.find((p) => p.id === todo.projectId && p.userId === userId);
-  if (!todo || !project) throw notFound('Todo');
+  const { todo, project } = getTodoAccess(userId, todoId);
   return { todo, project };
 }
 
@@ -178,13 +183,17 @@ export const toProject = (p: ProjectRecord): Project => ({
   background: p.background ?? null,
   icon: p.icon ?? 'layers',
   statuses: [...(p.statuses ?? [])].sort((a, b) => a.order - b.order),
+  groupId: p.groupId ?? null,
   createdAt: p.createdAt,
   updatedAt: p.updatedAt,
 });
 
-export function toProjectWithStats(p: ProjectRecord): ProjectWithStats {
+export function toProjectWithStats(p: ProjectRecord, viewerId: string): ProjectWithStats {
   const todos = db.data.todos.filter((t) => t.projectId === p.id);
   const active = activeSprintOf(p.id);
+  const access = projectRoleOf(p, viewerId);
+  if (!access) throw notFound('Project');
+  const group = p.groupId ? db.data.groups.find((g) => g.id === p.groupId) : undefined;
   return {
     ...toProject(p),
     stats: {
@@ -192,10 +201,22 @@ export function toProjectWithStats(p: ProjectRecord): ProjectWithStats {
       totalTodos: todos.length,
       activeSprint: active ? { id: active.id, name: active.name } : null,
     },
+    group: group
+      ? {
+          id: group.id,
+          name: group.name,
+          memberCount: 1 + db.data.memberships.filter((m) => m.groupId === group.id).length,
+        }
+      : null,
+    access,
   };
 }
 
-export const toTodo = (t: TodoRecord): Todo => ({ ...t, labels: [...t.labels] });
+export const toTodo = (t: TodoRecord): Todo => ({
+  ...t,
+  labels: [...t.labels],
+  subtasks: (t.subtasks ?? []).map((subtask) => ({ ...subtask })),
+});
 
 export const toSprint = (s: SprintRecord): Sprint => ({
   id: s.id,

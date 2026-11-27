@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import { Button } from '../../../components/ui';
 import type { Sprint, Todo } from '../../../types/api';
@@ -20,7 +21,12 @@ interface PlannedSprintsProps {
   todosBySprint: Map<string, Todo[]>;
   todosPending: boolean;
   todosError: boolean;
+  /** Group members can browse planned sprints but not create or edit them. */
+  canManage?: boolean;
+  /** The backlog row being dragged, so a planned sprint can act as a drop target. */
+  draggingTodo?: Todo | null;
   onOpenTodo: (todo: Todo) => void;
+  onDropTodo?: (todo: Todo, sprintId: string) => void;
 }
 
 type DialogState =
@@ -47,7 +53,10 @@ export function PlannedSprints({
   todosBySprint,
   todosPending,
   todosError,
+  canManage = true,
+  draggingTodo = null,
   onOpenTodo,
+  onDropTodo,
 }: PlannedSprintsProps) {
   const [dialog, setDialog] = useState<DialogState>(null);
   const planned = plannedSprints(sprints);
@@ -68,15 +77,17 @@ export function PlannedSprints({
           </p>
         </div>
 
-        <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ kind: 'create' })}>
-          <PlusIcon width={15} height={15} />
-          {SPRINT_MESSAGES.create}
-        </Button>
+        {canManage ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setDialog({ kind: 'create' })}>
+            <PlusIcon width={15} height={15} />
+            {SPRINT_MESSAGES.create}
+          </Button>
+        ) : null}
       </div>
 
       {sprintsError ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
-          <p className="text-xs text-muted-foreground">Could not load the planned sprints.</p>
+          <p className="text-xs text-muted-foreground">{lt('Could not load the planned sprints.')}</p>
           <Button type="button" size="sm" variant="outline" onClick={onRetrySprints}>
             Try again
           </Button>
@@ -103,7 +114,10 @@ export function PlannedSprints({
               todosPending={todosPending}
               todosError={todosError}
               activeSprintName={activeSprintName}
+              canManage={canManage}
+              draggingTodo={draggingTodo}
               onOpenTodo={onOpenTodo}
+              onDropTodo={onDropTodo}
               onEdit={(item) => setDialog({ kind: 'edit', sprint: item })}
               onDelete={(item) => setDialog({ kind: 'delete', sprint: item })}
               onStart={(item) => setDialog({ kind: 'start', sprint: item })}

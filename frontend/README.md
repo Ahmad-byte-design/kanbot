@@ -1,8 +1,14 @@
 # Kanbot frontend
 
-React 19 + TypeScript + Vite frontend for Kanbot. Authentication, projects,
-the project backlog, sprint planning, the active sprint board and the AI
-assistant are implemented against the Express API in [`../server`](../server).
+React 19 + TypeScript + Vite frontend for Kanbot. A public landing page,
+authentication, personal and shared projects, the project backlog, sprint
+planning, the active sprint board, the project timeline, the AI assistant, and
+authenticated real-time presence with live cursors are implemented against the
+Express API in [`../server`](../server).
+
+> New to the codebase? Read [`ARCHITECTURE.md`](ARCHITECTURE.md) for the
+> directory map, data flow and the conventions used to write the code. The
+> sections below describe the implemented features and requirements.
 
 ## Run
 
@@ -28,7 +34,7 @@ npm run dev                # http://localhost:4000/api
 | `npm run dev` | Vite dev server with HMR |
 | `npm run build` | Type-check and production build |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest (schemas, store, auth, project, backlog, sprint and AI flows) |
+| `npm test` | Vitest (schemas, store, auth, landing, project, backlog, sprint, timeline, PWA, presence and AI flows) |
 | `npm run typecheck` | TypeScript only |
 
 ## Stack choices
@@ -42,6 +48,7 @@ npm run dev                # http://localhost:4000/api
 | Forms/validation | Small controlled forms + Zod schemas |
 | Styling | Tailwind CSS 4 with CSS-variable design tokens |
 | Tests | Vitest + Testing Library + jsdom (axios adapter mock) |
+| PWA | `vite-plugin-pwa` (Workbox `generateSW`) |
 
 ## Auth implemented
 
@@ -64,6 +71,24 @@ Details:
   `/login?redirect=<current page>&expired=1`.
 - The login page has a one-click demo credential filler.
 
+## Landing page
+
+`/` is public. It explains the product and adapts its calls to action to the
+session:
+
+| Visitor | Header / hero CTA | Secondary action |
+|---|---|---|
+| Signed out | **Get started** → `/register` | **Sign in** → `/login` |
+| Signed in | **Open workspace** → `/projects` | — |
+
+The page is built from `features/landing/`: a sticky header, a hero with a
+decorative board mock, a feature grid, a three-step workflow, an AI spotlight
+and a closing CTA. It is fully translated (EN/AR), respects the theme tokens and
+`prefers-reduced-motion`, and every section is anchored (`#product`, `#features`,
+`#how`) for the header and footer navigation.
+
+Full details: [`src/features/landing/README.md`](src/features/landing/README.md).
+
 ## Projects implemented
 
 | Requirement | Where |
@@ -84,6 +109,7 @@ Routes:
 | `/projects/:projectId/board` | Active sprint board (SPR-4…SPR-6) |
 | `/projects/:projectId/sprints` | All sprints, newest first (SPR-7) |
 | `/projects/:projectId/sprints/:sprintId` | Sprint report, todos and AI summary (SPR-7) |
+| `/projects/:projectId/timeline` | Project Gantt: sprint windows and todo due dates |
 
 Notes:
 
@@ -96,6 +122,47 @@ Notes:
   header with a horizontal nav on mobile.
 
 Full details: [`src/features/projects/README.md`](src/features/projects/README.md).
+
+## Project sharing implemented
+
+Projects stay private to their owner until another member is added. Sharing is
+per project; there is no separate group screen or group-creation step.
+
+| Requirement | Where |
+|---|---|
+| GRP-2 Share a project | Every project has a private sharing container behind the scenes; the project is owner-only until someone is added |
+| GRP-5 Add a member | Owner-only email dialog on the project card (`AddProjectMemberButton`) and the workspace header; unknown and duplicate accounts show clear errors |
+| GRP-6 View members | Project members endpoint (`GET /projects/:projectId/members`) supplies names, emails, roles and dates added |
+| GRP-7 Remove a member | Owner-only member management; access and presence are revoked immediately |
+| PRJ-5 Shared projects | Shared projects appear for members in the project list and switcher with read-only access except todo status |
+
+Notes:
+
+- Use **Add member** on a project card or in the project workspace header. The
+  server creates the project's private sharing container on first invite, so old
+  personal projects need no migration.
+- `ProjectWithStats` carries `groupId`, the optional `group` summary and the
+  viewer's computed `access` (`owner` / `member`). The helpers in
+  `features/projects/lib/project-access.ts` default old fixtures to owner access.
+- Backend authorization is the source of truth: missing/out-of-scope resources
+  return `404`, and insufficient roles return `403`. The UI hides controls as
+  well, but direct requests are rejected by the API.
+
+**Permission matrix**
+
+| Action | Project Owner | Project Member |
+|---|---|---|
+| View the project, backlog, todos, sprints and summaries | Yes | Yes |
+| View online members and live cursors | Yes | Yes |
+| Add/remove members | Yes | No |
+| Edit/delete the project | Yes | No |
+| Create/edit/delete/reorder todos; move between backlog and sprints | Yes | No |
+| Change only a todo's status | Yes | Yes |
+| Create/edit/delete/start/complete sprints | Yes | No |
+| Run AI generate/plan/summarize actions | Yes | No |
+| Ask the AI assistant and read saved sprint summaries | Yes | Yes |
+| Access projects that have no other members | Owner only | No access |
+
 
 ## Backlog implemented
 
@@ -114,19 +181,23 @@ Notes:
 - The backlog is a kanban board grouped into To do, In progress, In review and
   Done. The server still owns one global order; columns are a grouped view, so
   grouping never re-sorts.
-- Same-column drag posts a new global position. Cross-column drag only changes
-  status via `PATCH /todos/:id`; the card menu offers the same status choices.
-  The client updates optimistically and rolls back if a move fails.
+- Same-column drag posts a new global position. Cross-column drag changes status
+  through the strict `PATCH /todos/:id/status` endpoint, which accepts only
+  `{ status }`; the card menu offers the same status choices. The client updates
+  optimistically and rolls back if a move fails.
+- Project members see the backlog read-only except for status changes. Owner-only
+  controls (quick create, edit, delete, reorder, sprint moves, AI generation)
+  are hidden, and the server rejects direct API attempts.
 - Search and filters are local for instant feedback. While they are active,
   dragging and order actions are disabled (with an explanation) because card
   positions become ambiguous; status changes from the menu stay available.
 - Only planned and active sprints are offered as destinations; completed
   sprints are history and the API rejects additions to them with `409`.
 - Create, edit, reorder, status changes and delete keep the backlog cache and
-  the project counters in step; sprint moves use the same `PATCH /todos/:id`
-  path.
-- The empty backlog offers **Generate with AI**, which opens the AI-2 dialog
-  without leaving the page. Nothing is saved until the drafts are confirmed.
+  the project counters in step.
+- The empty backlog offers **Generate with AI** to owners, which opens the AI-2
+  dialog without leaving the page. Nothing is saved until the drafts are
+  confirmed.
 
 Full details: [`src/features/backlog/README.md`](src/features/backlog/README.md).
 
@@ -159,11 +230,75 @@ Notes:
   the report, and no todo can be added or moved inside them.
 - Card clicks open the existing BL-3 details dialog rather than duplicating the
   todo form.
+- Project members can move cards between columns but not reorder within a column
+  or change sprint assignment. Cross-column moves use
+  `PATCH /todos/:id/status`, which accepts only `{ status }`; same-column drops
+  are ignored for members.
 - The board header has a **Summarize** action, the completion dialog can
   optionally generate a summary, and the report renders the saved AI summary
-  with a **Regenerate** action (AI-4).
+  with a **Regenerate** action (AI-4). Members see saved summaries read-only and
+  cannot start, complete or summarize a sprint.
 
 Full details: [`src/features/sprints/README.md`](src/features/sprints/README.md).
+
+## Presence and live cursors implemented
+
+| Requirement | Where |
+|---|---|
+| PRES-1 Collaborator roster | `PresenceRoster` in the project workspace header, merging the project member list with live `PresenceProvider` state |
+| PRES-2 Live cursors | `PresenceSurface` + `LiveCursorLayer` on the sprint board and backlog |
+| PRES-3 Real-time movement | Authenticated WebSocket, normalized `0..1`, throttled to ~20/s |
+| PRES-4 Surface scoping | Pages declare `board:<sprintId>`, `backlog`, `sprints` or `sprint:<id>` |
+| PRES-5 Online/Away/disconnect | Heartbeats every 15s, server expiry after 35s, reconnect with backoff |
+| PRES-6 Access and privacy | JWT-authenticated socket, membership checked on connect and join |
+| PRES-7 Touch and reduced motion | Cursors hidden on coarse pointers; transitions disabled for reduced motion |
+| PRES-8 Connection state | Live / Reconnecting / Offline badge; non-blocking fallback |
+
+Notes:
+
+- Presence is mounted only for shared projects (`isSharedProject(project)`), so
+  owner-only projects never open a collaboration socket.
+- Transport URL is derived from `VITE_API_URL`:
+  `ws(s)://<api-host>/api/presence?token=<jwt>`. The client joins one project at
+  a time and changes `surfaceId` without reconnecting.
+- Messages follow `PresenceClientMessage` / `PresenceServerMessage` in
+  `src/types/api.ts`. The server sends a snapshot on join, joins/updates/leaves
+  for roster changes, and `cursor:moved` only to clients on the same surface.
+  `cursor:leave` (pointer left or surface changed) removes a remote cursor
+  immediately.
+- Cursor moves are coalesced with a 50 ms throttle, remote cursors expire after
+  5 seconds without movement, and the sweep runs every second.
+- Reconnect backoff starts at 1s, doubles to a 30s cap, and resets on a
+  successful connection. A failed connection clears the roster and cursors
+  rather than leaving stale avatars.
+- Presence and cursor coordinates are ephemeral: they live in server memory and
+  are never written to the JSON store or exposed through REST responses. Emails
+  are never sent in presence events.
+
+Full details: [`src/features/presence/README.md`](src/features/presence/README.md).
+
+## Timeline implemented
+
+The timeline is a read-only Gantt at `/projects/:projectId/timeline`. It adds
+no API endpoints: it reuses the cached sprint list and project todos, so
+opening it normally costs no request.
+
+- Dated sprints become bars on a shared date axis. Planned bars are dashed,
+  active bars use the project tone, completed bars use the done token, and the
+  fill width shows progress.
+- Todo due dates appear as one marker per day on their sprint's row; overdue
+  markers are red. Dated work outside a dated sprint gets a final **Backlog &
+  unscheduled** row, so no due date is dropped.
+- Today is marked on the axis, and the window is padded by two days on each
+  side. When nothing in the project has a date, the page explains how to add
+  one instead of drawing an empty chart.
+- Sprints without dates are listed below the chart with a link to add them.
+- Sprint bars link to the sprint report, and due markers open the existing
+  backlog `TodoFormDialog`.
+- Positions use logical inline-start offsets, so the chart mirrors correctly in
+  RTL (Arabic), and every colour comes from design tokens for light/dark.
+
+Full details: [`src/features/timeline/README.md`](src/features/timeline/README.md).
 
 ## AI assistant implemented
 
@@ -191,6 +326,25 @@ Notes:
 
 Full details: [`src/features/ai/README.md`](src/features/ai/README.md).
 
+## PWA implemented
+
+Kanbot is installable and works as an app shell offline.
+
+| Piece | Where / behaviour |
+|---|---|
+| Manifest | `vite.config.ts` → `/manifest.webmanifest`: name, colours, standalone display, `any` orientation, shortcuts and any/maskable icons |
+| Service worker | Workbox `generateSW` precaches the built shell, excludes `/api/*` from the navigation fallback and caches Google Fonts |
+| Install button | `features/pwa/components/install-app-button.tsx` — native `beforeinstallprompt` where supported, numbered iOS “Add to Home Screen” steps otherwise; hidden when installed |
+| Shared install store | `features/pwa/lib/install-store.ts` — one captured event shared by every install button |
+| Update prompt | `features/pwa/components/pwa-status.tsx` — `registerType: 'prompt'`; **Reload** activates a waiting worker, **Later** dismisses it |
+| Offline banner | Same component, driven by `useOnlineStatus` and the `online`/`offline` events |
+| Mounting | `main.tsx` mounts `PwaStatus` for every route and initialises the install listener before React renders |
+
+The development server disables the service worker so HMR is never stale. To
+exercise install/update behaviour, run `npm run build && npm run preview`.
+
+Full details: [`src/features/pwa/README.md`](src/features/pwa/README.md).
+
 ## API layer
 
 `src/services/client.ts` exports a single axios instance:
@@ -203,7 +357,8 @@ Full details: [`src/features/ai/README.md`](src/features/ai/README.md).
   same behaviour for free.
 
 Services are grouped per resource: `auth.ts`, `projects.ts`, `todos.ts`,
-`sprints.ts` and `ai.ts`.
+`sprints.ts` and `ai.ts`. The presence client is a feature-level WebSocket
+provider rather than a REST service.
 
 TanStack Query keys live next to the feature that owns them, e.g.
 `features/auth/query-keys.ts`. Add a `query-keys.ts` per feature so keys and
@@ -238,6 +393,10 @@ src/
 ├── services/               # axios instance + auth, project, todo, sprint and AI APIs
 ├── test/                   # vitest setup + axios adapter mock
 ├── types/api.ts            # copied from the server contract
+├── features/landing/
+│   ├── components/         # header, hero, board mock, features, steps, AI, CTA, footer
+│   ├── pages/              # public landing page
+│   └── tests/              # guest/signed-in CTAs + EN/AR copy
 ├── features/auth/
 │   ├── components/         # AuthLayout, PasswordField, SessionError…
 │   ├── guards/             # GuestRoute, ProtectedRoute
@@ -252,12 +411,17 @@ src/
 │   ├── components/         # card grid, mark, dialogs, switcher, shell, skeletons
 │   ├── constants/          # routes, limits, copy
 │   ├── hooks/              # list, detail, create, update, delete
-│   ├── lib/                # tone/key suggestions
+│   ├── lib/                # tone/key suggestions, access helpers
 │   ├── pages/              # list, redirect
 │   ├── query-keys.ts       # TanStack Query keys
 │   ├── schema/             # Zod schemas
 │   ├── tests/              # schema + project flows
 │   └── types/              # feature types
+├── features/presence/
+│   ├── components/         # roster, live cursor layer, collaborative surface
+│   ├── constants/          # heartbeat, throttle, TTL and backoff values
+│   ├── context/            # WebSocket provider + usePresence/usePresenceSurface
+│   └── types/              # presence connection and cursor types
 └── features/backlog/
     ├── components/         # kanban board, cards, filters, dialogs, menus, empty states
     ├── constants/          # limits, filter defaults, copy, tag styles
@@ -279,6 +443,14 @@ features/sprints/
 ├── schema/                 # sprint form + start schemas
 ├── tests/                  # schema/helpers + sprint flow
 └── types/                  # feature types
+
+features/timeline/
+├── components/             # Gantt chart, empty state, skeleton, undated sprints
+├── constants/              # page copy and bar style tokens
+├── lib/                    # range, ticks, positions, sprint rows, due groups
+├── pages/                  # project timeline page
+├── tests/                  # pure timeline logic + route flow
+└── index.ts
 
 features/ai/
 ├── components/             # drawer, trigger, Markdown, dialogs, summary panel, AI bits

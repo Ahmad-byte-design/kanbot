@@ -12,7 +12,7 @@ import {
 import { Check, Kanban, Sparkles } from 'lucide-react';
 import { ThemeToggle } from '../../theme';
 import { LocaleSwitcher } from '../../../components/locale-switcher';
-import { useTranslation } from '../../../i18n';
+import { lt, useTranslation } from '../../../i18n';
 import { AUTH_ROUTES } from '../constants/auth.constants';
 
 interface AuthLayoutProps {
@@ -30,24 +30,24 @@ const floatingCards = [
     className: 'left-[4%] top-[16%] w-52 -rotate-6',
     depth: 34,
     icon: Kanban,
-    label: 'KB-128 · In review',
-    title: 'Ship the compact header',
+    get label() { return lt('KB-128 · In review'); },
+    get title() { return lt('Ship the compact header'); },
   },
   {
     id: 'ai',
     className: 'right-[5%] top-[22%] w-56 rotate-3',
     depth: 52,
     icon: Sparkles,
-    label: 'AI teammate',
-    title: 'Draft 4 sprint tasks?',
+    get label() { return lt('AI teammate'); },
+    get title() { return lt('Draft 4 sprint tasks?'); },
   },
   {
     id: 'done',
     className: 'right-[12%] bottom-[12%] w-48 rotate-6',
     depth: 26,
     icon: Check,
-    label: 'KB-124 · Done',
-    title: 'Move the card to done',
+    get label() { return lt('KB-124 · Done'); },
+    get title() { return lt('Move the card to done'); },
   },
 ] as const;
 
@@ -254,7 +254,7 @@ export function AuthLayout({ title, description, children, footer, eyebrow }: Au
       </div>
 
       <p className="pointer-events-none absolute inset-x-0 bottom-3 hidden text-center text-[11px] text-muted-foreground/70 lg:block">
-        Backlog → sprint → board. Built for focus.
+        {lt('Backlog → sprint → board. Built for focus.')}
       </p>
     </main>
   );

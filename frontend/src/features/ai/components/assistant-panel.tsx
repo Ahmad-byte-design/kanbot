@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import {
   useEffect,
   useRef,
@@ -19,6 +20,8 @@ import { Markdown } from './markdown';
 
 interface AssistantPanelProps {
   projectId: string;
+  /** Group members get chat only; generate/plan/summarize stay owner-only. */
+  canManage?: boolean;
 }
 
 /** One quick action tile in the empty state. */
@@ -57,7 +60,7 @@ function QuickAction({
  * the panel keeps it; switching projects (or New chat) starts over. Every send
  * posts the whole conversation because the chat endpoint is stateless.
  */
-export function AssistantPanel({ projectId }: AssistantPanelProps) {
+export function AssistantPanel({ projectId, canManage = true }: AssistantPanelProps) {
   const open = useAssistantStore((state) => state.open);
   const closePanel = useAssistantStore((state) => state.closePanel);
   const messages = useAssistantStore((state) => state.messages);
@@ -189,10 +192,10 @@ export function AssistantPanel({ projectId }: AssistantPanelProps) {
               className="h-9 shrink-0"
               disabled={!canSend}
               loading={pending}
-              aria-label="Send message"
+              aria-label={lt('Send message')}
             >
               <SendIcon width={15} height={15} />
-              Send
+              {lt('Send')}
             </Button>
           </form>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,28 +219,32 @@ export function AssistantPanel({ projectId }: AssistantPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <QuickAction
-                icon={<SparklesIcon width={14} height={14} />}
-                label={AI_MESSAGES.createTodos}
-                hint={AI_MESSAGES.createTodosHint}
-                onClick={() => openDialog('generate-todos')}
-              />
-              <QuickAction
-                icon={<SparklesIcon width={14} height={14} />}
-                label={AI_MESSAGES.planSprint}
-                hint={AI_MESSAGES.planSprintHint}
-                onClick={() => openDialog('plan-sprint')}
-              />
-              <QuickAction
-                icon={<SparklesIcon width={14} height={14} />}
-                label={AI_MESSAGES.summarizeSprint}
-                hint={AI_MESSAGES.summarizeSprintHint}
-                onClick={() => openDialog('summarize')}
-              />
+              {canManage ? (
+                <>
+                  <QuickAction
+                    icon={<SparklesIcon width={14} height={14} />}
+                    label={AI_MESSAGES.createTodos}
+                    hint={AI_MESSAGES.createTodosHint}
+                    onClick={() => openDialog('generate-todos')}
+                  />
+                  <QuickAction
+                    icon={<SparklesIcon width={14} height={14} />}
+                    label={AI_MESSAGES.planSprint}
+                    hint={AI_MESSAGES.planSprintHint}
+                    onClick={() => openDialog('plan-sprint')}
+                  />
+                  <QuickAction
+                    icon={<SparklesIcon width={14} height={14} />}
+                    label={AI_MESSAGES.summarizeSprint}
+                    hint={AI_MESSAGES.summarizeSprintHint}
+                    onClick={() => openDialog('summarize')}
+                  />
+                </>
+              ) : null}
             </div>
           </div>
         ) : (
-          <ol className="space-y-3.5" aria-label="Conversation">
+          <ol className="space-y-3.5" aria-label={lt('Conversation')}>
             {messages.map((message) => (
               <li
                 key={message.id}
@@ -262,7 +269,7 @@ export function AssistantPanel({ projectId }: AssistantPanelProps) {
                   {message.role === 'assistant' ? (
                     <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/70 pt-1.5">
                       <SourceBadge source={message.source} />
-                      <span className="text-[10px] text-muted-foreground">Assistant</span>
+                      <span className="text-[10px] text-muted-foreground">{lt('Assistant')}</span>
                     </div>
                   ) : null}
                 </div>

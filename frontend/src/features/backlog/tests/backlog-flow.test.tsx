@@ -106,7 +106,12 @@ function seedBackend(): BackendState {
       }),
     ],
     todos: [
-      makeTodo(),
+      makeTodo({
+        subtasks: [
+          { id: 'st-1', title: 'Sketch the first-run journey', done: true },
+          { id: 'st-2', title: 'Review with design', done: false },
+        ],
+      }),
       makeTodo({
         id: 't-2',
         key: 'KAN-2',
@@ -141,7 +146,11 @@ function backlogTodos(state: BackendState): Todo[] {
 
 /** Responses must be clones so the query cache never shares objects with the fake server. */
 function cloneTodo(todo: Todo): Todo {
-  return { ...todo, labels: [...todo.labels] };
+  return {
+    ...todo,
+    labels: [...todo.labels],
+    subtasks: todo.subtasks?.map((subtask) => ({ ...subtask })),
+  };
 }
 
 function projectResponse(state: BackendState): ProjectWithStats {
@@ -217,6 +226,11 @@ function mockBacklogBackend(state: BackendState) {
         priority: body.priority ?? 'medium',
         storyPoints: body.storyPoints ?? null,
         labels: body.labels ?? [],
+        subtasks: (body.subtasks ?? []).map((subtask, index) => ({
+          id: `st-new-${index}`,
+          title: subtask.title,
+          done: subtask.done ?? false,
+        })),
         dueDate: body.dueDate ?? null,
         sprintId: body.sprintId ?? null,
         order: backlogTodos(state).length,
@@ -231,10 +245,41 @@ function mockBacklogBackend(state: BackendState) {
     const todoId = todoMatch?.[1];
     const todo = todoId ? state.todos.find((item) => item.id === todoId) : undefined;
 
+    // Members (and owners) move a card through the strict status endpoint.
+    const statusMatch = /^\/todos\/([^/]+)\/status$/.exec(url);
+    const statusId = statusMatch?.[1];
+    const statusTodo = statusId
+      ? state.todos.find((item) => item.id === statusId)
+      : undefined;
+
+    if (statusMatch && statusTodo && method === 'patch') {
+      const body = readBody(config) as { status?: Todo['status'] };
+      const updated = {
+        ...statusTodo,
+        status: body.status ?? statusTodo.status,
+        updatedAt: '2026-10-03T10:00:00.000Z',
+      };
+      state.todos[state.todos.indexOf(statusTodo)] = updated;
+      return { status: 200, data: { todo: cloneTodo(updated) } };
+    }
+
     if (todoMatch && todo) {
       if (method === 'patch') {
-        const body = readBody(config) as unknown as UpdateTodoRequest;
-        const updated = { ...todo, ...body, updatedAt: '2026-10-03T10:00:00.000Z' };
+        const { subtasks, ...body } = readBody(config) as unknown as UpdateTodoRequest;
+        const updated: Todo = {
+          ...todo,
+          ...body,
+          updatedAt: '2026-10-03T10:00:00.000Z',
+          ...(subtasks
+            ? {
+                subtasks: subtasks.map((subtask, index) => ({
+                  id: `st-${todo.id}-${index}`,
+                  title: subtask.title,
+                  done: subtask.done ?? false,
+                })),
+              }
+            : {}),
+        };
         state.todos[state.todos.indexOf(todo)] = updated;
 
         if (updated.sprintId !== null) {
@@ -260,6 +305,49 @@ function mockBacklogBackend(state: BackendState) {
 
     const moveMatch = /^\/todos\/([^/]+)\/move$/.exec(url);
     const moveId = moveMatch?.[1];
+
+    const analysisMatch = /^\/todos\/([^/]+)\/analysis$/.exec(url);
+    if (analysisMatch && method === 'get') {
+      const analyzed = state.todos.find((item) => item.id === analysisMatch[1]);
+      if (!analyzed) return notFound;
+
+      return {
+        status: 200,
+        data: {
+          todoId: analyzed.id,
+          todoKey: analyzed.key,
+          title: analyzed.title,
+          sprintGoal: 'Ship a login users can trust',
+          summary: 'Hand-picked resources about authentication and JWT.',
+          topics: ['authentication and JWT'],
+          resources: [
+            {
+              title: 'OWASP JSON Web Token Cheat Sheet',
+              url: 'https://example.com/jwt',
+              source: 'OWASP',
+              kind: 'docs',
+              description: 'How to store and expire JWTs.',
+            },
+            {
+              title: 'Essential JWT Security Best Practices',
+              url: 'https://example.com/best-practices',
+              source: 'dev.to',
+              kind: 'article',
+              description: 'Expiry, signing algorithms and token storage.',
+            },
+          ],
+          searchLinks: [
+            {
+              title: 'Search dev.to for "login"',
+              url: 'https://dev.to/search?q=login',
+              source: 'dev.to',
+              kind: 'search',
+              description: 'Community articles about this topic.',
+            },
+          ],
+        },
+      };
+    }
 
     if (moveMatch && method === 'post') {
       if (state.failMove) {
@@ -316,10 +404,6 @@ function backlogKeys(): string[] {
   return keysInList(screen.getByRole('region', { name: 'Backlog board' }));
 }
 
-function columnKeys(label: string): string[] {
-  return keysInList(screen.getByRole('list', { name: `${label} todos` }));
-}
-
 function requestBodies(calls: InternalAxiosRequestConfig[]) {
   return calls.map((call) => ({
     method: (call.method ?? 'get').toLowerCase(),
@@ -348,8 +432,10 @@ describe('backlog flow', () => {
     expect(await screen.findByText('Map the onboarding flow')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Backlog board' })).toBeInTheDocument();
     expect(backlogKeys()).toEqual(['KAN-1', 'KAN-2', 'KAN-3']);
-    expect(columnKeys('To do')).toEqual(['KAN-1', 'KAN-2', 'KAN-3']);
-    expect(screen.getByText('5 pts')).toBeInTheDocument();
+    expect(screen.getByText('3 todos in one list')).toBeInTheDocument();
+    // Subtasks stay in the details dialog; the backlog list must not preview them.
+    expect(screen.queryByText('1/2 subtasks')).not.toBeInTheDocument();
+    expect(screen.queryByText('Review with design')).not.toBeInTheDocument();
     expect(screen.getByText('Sprint 4')).toBeInTheDocument();
     expect(screen.getByLabelText('3 story points')).toBeInTheDocument();
 
@@ -386,12 +472,18 @@ describe('backlog flow', () => {
     await user.type(search, 'nothing matches this');
     expect(screen.getByText('No todos match these filters')).toBeInTheDocument();
 
+    const typeSelect = screen.getByLabelText('Todo type');
+    expect(typeSelect).toHaveValue('task');
+    await user.selectOptions(typeSelect, 'enhancement');
+
     const input = screen.getByLabelText('New todo title');
     await user.type(input, 'Draft the release notes');
     await user.keyboard('{Enter}');
 
     await waitFor(() => expect(state.todos).toHaveLength(4));
     expect(await screen.findByText('Draft the release notes')).toBeInTheDocument();
+    const newTodo = state.todos.find((todo) => todo.key === 'KAN-4');
+    expect(newTodo?.type).toBe('enhancement');
     expect(input).toHaveValue('');
     await waitFor(() => expect(input).toHaveFocus());
     expect(search).toHaveValue('');
@@ -400,7 +492,7 @@ describe('backlog flow', () => {
     const create = requestBodies(calls).find(
       (call) => call.method === 'post' && call.url === '/projects/p-1/todos',
     );
-    expect(create?.body).toMatchObject({ title: 'Draft the release notes' });
+    expect(create?.body).toMatchObject({ title: 'Draft the release notes', type: 'enhancement' });
   });
 
   it('shows a server field error under the quick-create input', async () => {
@@ -431,6 +523,7 @@ describe('backlog flow', () => {
     await user.click(screen.getByRole('button', { name: 'Map the onboarding flow' }));
 
     const dialog = await screen.findByRole('dialog');
+    await user.dblClick(within(dialog).getByText('Map the onboarding flow'));
     const title = within(dialog).getByLabelText('Title');
     expect(title).toHaveValue('Map the onboarding flow');
 
@@ -463,19 +556,22 @@ describe('backlog flow', () => {
     await user.click(screen.getByRole('button', { name: 'Map the onboarding flow' }));
 
     const dialog = await screen.findByRole('dialog');
+    await user.dblClick(within(dialog).getByText('Map the onboarding flow'));
     const title = within(dialog).getByLabelText('Title');
     await user.clear(title);
     await user.type(title, 'Half-finished edit');
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    expect(within(dialog).getByText('Discard unsaved changes?')).toBeInTheDocument();
+    const confirm = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    expect(confirm).toBeInTheDocument();
 
-    await user.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
-    expect(within(dialog).queryByText('Discard unsaved changes?')).not.toBeInTheDocument();
-    expect(within(dialog).getByLabelText('Title')).toHaveValue('Half-finished edit');
+    await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.queryByRole('dialog', { name: 'Discard unsaved changes?' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('Half-finished edit')).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await user.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
+    const confirmAgain = await screen.findByRole('dialog', { name: 'Discard unsaved changes?' });
+    await user.click(within(confirmAgain).getByRole('button', { name: 'Discard changes' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByText('Map the onboarding flow')).toBeInTheDocument();
@@ -508,6 +604,7 @@ describe('backlog flow', () => {
     expect(
       requestBodies(calls).some((call) => call.method === 'delete' && call.url === '/todos/t-2'),
     ).toBe(true);
+    expect(await screen.findByText('KAN-2 · Todo deleted.')).toBeInTheDocument();
   });
 
   it('reorders from the row menu and restores the order when the server fails', async () => {
@@ -557,7 +654,7 @@ describe('backlog flow', () => {
     expect(move?.body).toMatchObject({ position: 1 });
   });
 
-  it('changes status from the card menu, even while filters pause dragging', async () => {
+  it('changes status from the row menu, even while filters pause dragging', async () => {
     const state = seedBackend();
     const calls = mockBacklogBackend(state);
     renderApp();
@@ -573,16 +670,20 @@ describe('backlog flow', () => {
 
     await user.click(within(menu).getByRole('menuitemradio', { name: 'In review' }));
 
-    await waitFor(() => expect(columnKeys('In review')).toEqual(['KAN-1']));
+    await waitFor(() => {
+      const row = screen.getByText('KAN-1').closest('li');
+      expect(row).not.toBeNull();
+      expect(within(row as HTMLElement).getByText('In review')).toBeInTheDocument();
+    });
     expect(state.todos.find((todo) => todo.id === 't-1')?.status).toBe('in_review');
 
     const patch = requestBodies(calls).find(
-      (call) => call.method === 'patch' && call.url === '/todos/t-1',
+      (call) => call.method === 'patch' && call.url === '/todos/t-1/status',
     );
     expect(patch?.body).toMatchObject({ status: 'in_review' });
   });
 
-  it('changes status by dragging a card into another column', async () => {
+  it('drags a backlog row into a planned sprint', async () => {
     const state = seedBackend();
     const calls = mockBacklogBackend(state);
     renderApp();
@@ -590,21 +691,27 @@ describe('backlog flow', () => {
     await screen.findByText('Map the onboarding flow');
 
     const handle = screen.getByRole('button', { name: 'Reorder KAN-1' });
-    const inProgress = screen.getByRole('list', { name: 'In progress todos' });
+    const sprintCard = screen.getByText('Sprint 5').closest('article');
+    expect(sprintCard).not.toBeNull();
 
     fireEvent.dragStart(handle);
-    fireEvent.dragOver(inProgress);
-    fireEvent.drop(inProgress);
+    fireEvent.dragOver(sprintCard as HTMLElement);
+    fireEvent.drop(sprintCard as HTMLElement);
 
-    await waitFor(() => expect(columnKeys('In progress')).toEqual(['KAN-1']));
-    expect(columnKeys('To do')).toEqual(['KAN-2', 'KAN-3']);
+    await waitFor(() => expect(backlogKeys()).not.toContain('KAN-1'));
+    expect(
+      within(screen.getByRole('region', { name: 'Planned sprints' })).getByText(
+        'Map the onboarding flow',
+      ),
+    ).toBeInTheDocument();
+    expect(state.todos.find((todo) => todo.id === 't-1')?.sprintId).toBe('s-planned');
 
     const patch = requestBodies(calls).find(
       (call) => call.method === 'patch' && call.url === '/todos/t-1',
     );
-    expect(patch?.body).toMatchObject({ status: 'in_progress' });
+    expect(patch?.body).toMatchObject({ sprintId: 's-planned' });
     expect(
-      requestBodies(calls).some((call) => call.method === 'post' && call.url === '/todos/t-1/move'),
+      requestBodies(calls).some((call) => call.method === 'patch' && call.url === '/todos/t-1/status'),
     ).toBe(false);
   });
 
@@ -635,6 +742,40 @@ describe('backlog flow', () => {
       (call) => call.method === 'patch' && call.url === '/todos/t-2',
     );
     expect(patch?.body).toMatchObject({ sprintId: 's-planned' });
+  });
+
+  it('opens learning resources from the card menu', async () => {
+    const state = seedBackend();
+    const calls = mockBacklogBackend(state);
+    renderApp();
+
+    const user = userEvent.setup();
+    await screen.findByText('Map the onboarding flow');
+
+    const menu = await openRowMenu(user, 'KAN-2');
+    await user.click(
+      within(menu).getByRole('menuitem', { name: /Find learning resources/i }),
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: 'Learning resources' });
+    expect(
+      await within(dialog).findByText('OWASP JSON Web Token Cheat Sheet'),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText('Essential JWT Security Best Practices')).toBeInTheDocument();
+    expect(within(dialog).getByText('Sprint goal')).toBeInTheDocument();
+    expect(within(dialog).getByText('Ship a login users can trust')).toBeInTheDocument();
+    expect(within(dialog).getByLabelText('Matched concepts')).toBeInTheDocument();
+    expect(within(dialog).getByText('authentication and JWT')).toBeInTheDocument();
+    expect(within(dialog).getByText('Search dev.to for "login"')).toBeInTheDocument();
+
+    expect(
+      calls.some((call) => call.url === '/todos/t-2/analysis' && call.method === 'get'),
+    ).toBe(true);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Learning resources' })).not.toBeInTheDocument(),
+    );
   });
 
   it('opens AI-2 from the empty backlog', async () => {

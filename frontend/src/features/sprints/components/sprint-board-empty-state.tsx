@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { Link } from 'react-router';
 import { PROJECT_ROUTES } from '../../projects';
 import { BoardIcon, SprintIcon } from '../../../assets/icons';
@@ -39,14 +40,14 @@ export function SprintBoardEmptyState({ projectId, plannedCount }: SprintBoardEm
           to={PROJECT_ROUTES.sprints(projectId)}
           className="inline-flex h-9 items-center justify-center rounded-md border border-border px-3.5 text-[13px] font-medium text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
         >
-          Sprint history
+          {lt('Sprint history')}
         </Link>
       </div>
 
       <p className="mt-4 text-[11px] text-muted-foreground">
         {plannedCount > 0
-          ? `${plannedCount} planned ${plannedCount === 1 ? 'sprint is' : 'sprints are'} ready to start.`
-          : 'No sprint is planned yet. Create one from the backlog to get started.'}
+          ? lt(plannedCount === 1 ? '{count} planned sprint is ready to start.' : '{count} planned sprints are ready to start.', { count: plannedCount })
+          : lt('No sprint is planned yet. Create one from the backlog to get started.')}
       </p>
     </section>
   );

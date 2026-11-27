@@ -176,7 +176,8 @@ describe('auth flow', () => {
     const user = await fillLogin();
     await screen.findByRole('heading', { name: 'Projects' });
 
-    await user.click(screen.getByRole('button', { name: 'Sign out' }));
+    await user.click(screen.getByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
 
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();

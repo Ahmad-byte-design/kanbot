@@ -1,14 +1,12 @@
-import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { lt } from '../../../i18n';
+import { useState } from 'react';
 import type { DragEvent } from 'react';
 import { Alert } from '../../../components/ui';
 import { errorMessage } from '../../../services/client';
 import type { Sprint, Todo, TodoStatus } from '../../../types/api';
 import { TODO_MESSAGES } from '../constants/backlog.constants';
-import { useProjectStatuses } from '../../projects/context/project-statuses-context';
-import { STATUS_DOT_CLASS } from '../../projects/lib/status-meta';
 import { useMoveTodo } from '../hooks/use-move-todo';
-import { columnEdgePosition, dropPosition, groupByStatus } from '../lib/todo-meta';
+import { dropPosition } from '../lib/todo-meta';
 import { TodoCard } from './todo-card';
 
 interface BacklogBoardProps {
@@ -17,18 +15,24 @@ interface BacklogBoardProps {
   sprints: Sprint[];
   canReorder: boolean;
   reorderHint: string;
+  /** Group members may only change status; owner-only actions stay hidden. */
+  canManage?: boolean;
   onOpen: (todo: Todo) => void;
+  onImprove: (todo: Todo) => void;
+  onAnalysis: (todo: Todo) => void;
   onDelete: (todo: Todo) => void;
   onMoveToStatus: (todo: Todo, status: TodoStatus) => void;
   onMoveToSprint: (todo: Todo, sprintId: string) => void;
+  /** Lets the page highlight sprint drop targets while a backlog row is dragged. */
+  onDragStateChange?: (todo: Todo | null) => void;
 }
 
 /**
- * BL-1 / BL-5 / BL-7: the backlog as a status-grouped list.
+ * BL-1 / BL-5 / BL-7: the backlog as one ordered list.
  *
- * The backlog is a single ordered list on the server, so status sections are a
- * filtered view of that order. Dropping inside a section posts a new global
- * position; dropping into another section only changes status.
+ * A todo's status is metadata inside the row, not a section it lives in, so the
+ * server order reads from top to bottom without jumping between columns. The
+ * grip reorders the whole list; status changes stay in each row's action menu.
  */
 export function BacklogBoard({
   projectId,
@@ -36,70 +40,51 @@ export function BacklogBoard({
   sprints,
   canReorder,
   reorderHint,
+  canManage = true,
   onOpen,
+  onImprove,
+  onAnalysis,
   onDelete,
   onMoveToStatus,
   onMoveToSprint,
+  onDragStateChange,
 }: BacklogBoardProps) {
-  const statuses = useProjectStatuses();
   const moveTodo = useMoveTodo(projectId);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
-  const [overColumn, setOverColumn] = useState<TodoStatus | null>(null);
 
-  const columns = useMemo(
-    () => groupByStatus(todos, statuses.map((status) => status.id)),
-    [todos, statuses],
-  );
   const draggingTodo = draggingId ? todos.find((todo) => todo.id === draggingId) : undefined;
+  const canDrag = canReorder;
 
   function clearDrag() {
     setDraggingId(null);
     setOverId(null);
-    setOverColumn(null);
+    onDragStateChange?.(null);
   }
 
   function moveTo(todoId: string, position: number) {
     moveTodo.mutate({ todoId, position });
   }
 
-  function changeStatus(todo: Todo, status: TodoStatus) {
-    if (todo.status === status) return;
-    onMoveToStatus(todo, status);
-  }
-
   function handleCardDrop(target: Todo) {
-    if (!canReorder || !draggingTodo) {
-      clearDrag();
-      return;
-    }
-    if (draggingTodo.id === target.id) {
+    if (!canDrag || !draggingTodo || draggingTodo.id === target.id) {
       clearDrag();
       return;
     }
 
-    if (draggingTodo.status === target.status) {
-      moveTo(draggingTodo.id, dropPosition(todos, draggingTodo.id, target.id));
-    } else {
-      changeStatus(draggingTodo, target.status);
-    }
-
+    moveTo(draggingTodo.id, dropPosition(todos, draggingTodo.id, target.id));
     clearDrag();
   }
 
-  function handleColumnDrop(event: DragEvent<HTMLUListElement>, status: TodoStatus) {
+  function handleListDrop(event: DragEvent<HTMLUListElement>) {
     event.preventDefault();
-    if (!canReorder || !draggingTodo) {
+    if (!canDrag || !draggingTodo) {
       clearDrag();
       return;
     }
 
-    if (draggingTodo.status === status) {
-      moveTo(draggingTodo.id, columnEdgePosition(todos, draggingTodo.id, 'bottom'));
-    } else {
-      changeStatus(draggingTodo, status);
-    }
-
+    // Dropping in the empty space below the rows appends to the end.
+    moveTo(draggingTodo.id, Math.max(0, todos.length - 1));
     clearDrag();
   }
 
@@ -109,119 +94,78 @@ export function BacklogBoard({
         <div className="border-b border-border px-3 py-3 sm:px-5">
           <Alert
             variant="error"
-            message={`Could not reorder the backlog. ${errorMessage(moveTodo.error)}`}
+            message={lt('Could not reorder the backlog. {error}', { error: errorMessage(moveTodo.error) })}
             onClose={() => moveTodo.reset()}
           />
         </div>
       ) : null}
 
-      <div className="border-t border-border bg-board p-2 sm:p-3">
+      <div className="border-t border-border bg-board p-2 sm:p-3  ">
         <div
           role="region"
           aria-label={TODO_MESSAGES.boardLabel}
-          className="mx-auto flex max-w-5xl flex-col gap-2.5"
+          className="mx-auto flex max-w-5xl flex-col gap-2 "
         >
-          {statuses.map((status, index) => {
-            const columnTodos = columns[status.id] ?? [];
-            const points = columnTodos.reduce((sum, todo) => sum + (todo.storyPoints ?? 0), 0);
-            const isDropColumn = Boolean(draggingTodo) && overColumn === status.id;
-            const dot = STATUS_DOT_CLASS[status.color];
 
-            return (
-              <motion.section
-                key={status.id}
-                aria-label={`${status.name} column`}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.22, delay: index * 0.035, ease: [0.22, 1, 0.36, 1] }}
-                className={[
-                  'relative overflow-hidden rounded-lg border bg-card/60 transition-colors',
-                  isDropColumn ? 'border-primary/50 bg-primary/[0.03]' : 'border-border',
-                ].join(' ')}
-              >
-                <header className="flex items-center justify-between gap-2 border-b border-border/80 bg-card/70 px-2.5 py-1.5">
-                  <div className="flex min-w-0 items-center gap-1.5">
-                    <span aria-hidden="true" className={['size-2 shrink-0 rounded-full', dot].join(' ')} />
-                    <h3 className="truncate text-[11px] font-semibold tracking-[0.1em] text-foreground uppercase">
-                      {status.name}
-                    </h3>
-                    {status.done ? (
-                      <span className="rounded-full bg-success/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.08em] text-success uppercase">
-                        Done
-                      </span>
-                    ) : null}
-                    <span className="ms-0.5 rounded-full bg-background px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-muted-foreground ring-1 ring-border">
-                      {columnTodos.length}
-                    </span>
-                  </div>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1 text-[11px] text-muted-foreground">
+            <span>
+              {todos.length} {todos.length === 1 ? 'todo' : 'todos'} in one list
+            </span>
+            <span>{canDrag ? lt('Drag a row to reorder it.') : reorderHint}</span>
+          </div>
 
-                  <span
-                    className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground"
-                    title={`${points} story points`}
-                  >
-                    {points} pts
-                  </span>
-                </header>
+          <ul
+            aria-label={TODO_MESSAGES.boardLabel}
+            onDragOver={(event) => {
+              if (!canDrag || !draggingId) return;
+              event.preventDefault();
+            }}
+            onDrop={handleListDrop}
+            className="flex flex-col gap-1.5 "
+          >
+            {todos.map((todo, index) => (
+              <TodoCard
+                key={todo.id}
+                todo={todo}
+                sprints={sprints}
+                canReorder={canDrag}
+                reorderHint={reorderHint}
+                canManage={canManage}
+                isFirst={index === 0}
+                isLast={index === todos.length - 1}
+                dragging={draggingId === todo.id}
+                dropTarget={overId === todo.id && draggingId !== todo.id}
+                onOpen={onOpen}
+                onImprove={onImprove}
+                onAnalysis={onAnalysis}
+                onDelete={onDelete}
+                onMoveTop={(item) => moveTo(item.id, 0)}
+                onMoveBottom={(item) => moveTo(item.id, Math.max(0, todos.length - 1))}
+                onMoveToStatus={onMoveToStatus}
+                onMoveToSprint={onMoveToSprint}
+                onDragStart={(item) => {
+                  moveTodo.reset();
+                  setDraggingId(item.id);
+                  onDragStateChange?.(item);
+                }}
+                onDragEnd={clearDrag}
+                onDragOver={(item) => {
+                  if (!draggingId || draggingId === item.id) return;
+                  setOverId(item.id);
+                }}
+                onDragLeave={(item) => {
+                  setOverId((current) => (current === item.id ? null : current));
+                }}
+                onDrop={handleCardDrop}
+              />
+            ))}
 
-                <ul
-                  aria-label={`${status.name} todos`}
-                  onDragOver={(event) => {
-                    if (!canReorder || !draggingId) return;
-                    event.preventDefault();
-                    setOverColumn(status.id);
-                  }}
-                  onDragLeave={(event) => {
-                    if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
-                    setOverColumn((current) => (current === status.id ? null : current));
-                  }}
-                  onDrop={(event) => handleColumnDrop(event, status.id)}
-                  className="flex flex-col gap-1 p-1.5"
-                >
-                  {columnTodos.map((todo, todoIndex) => (
-                    <TodoCard
-                      key={todo.id}
-                      todo={todo}
-                      sprints={sprints}
-                      canReorder={canReorder}
-                      reorderHint={reorderHint}
-                      isFirst={todoIndex === 0}
-                      isLast={todoIndex === columnTodos.length - 1}
-                      dragging={draggingId === todo.id}
-                      dropTarget={overId === todo.id && draggingId !== todo.id}
-                      onOpen={onOpen}
-                      onDelete={onDelete}
-                      onMoveTop={(item) => moveTo(item.id, columnEdgePosition(todos, item.id, 'top'))}
-                      onMoveBottom={(item) =>
-                        moveTo(item.id, columnEdgePosition(todos, item.id, 'bottom'))
-                      }
-                      onMoveToStatus={onMoveToStatus}
-                      onMoveToSprint={onMoveToSprint}
-                      onDragStart={(item) => {
-                        moveTodo.reset();
-                        setDraggingId(item.id);
-                      }}
-                      onDragEnd={clearDrag}
-                      onDragOver={(item) => {
-                        if (!draggingId || draggingId === item.id) return;
-                        setOverId(item.id);
-                        setOverColumn(status.id);
-                      }}
-                      onDragLeave={(item) => {
-                        setOverId((current) => (current === item.id ? null : current));
-                      }}
-                      onDrop={handleCardDrop}
-                    />
-                  ))}
-
-                  {columnTodos.length === 0 ? (
-                    <li className="grid min-h-11 place-items-center rounded-md border border-dashed border-border px-3 py-3 text-center text-xs text-muted-foreground">
-                      {TODO_MESSAGES.emptyColumn}
-                    </li>
-                  ) : null}
-                </ul>
-              </motion.section>
-            );
-          })}
+            {todos.length === 0 ? (
+              <li className="grid min-h-16 place-items-center rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+                {TODO_MESSAGES.emptyColumn}
+              </li>
+            ) : null}
+          </ul>
         </div>
       </div>
     </div>

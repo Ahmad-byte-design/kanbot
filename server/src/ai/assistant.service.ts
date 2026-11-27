@@ -73,36 +73,49 @@ const draftSchema = z.object({
     .min(1),
 });
 
-export async function generateTodos(project: ProjectRecord, prompt: string, count: number): Promise<DraftTodo[]> {
-  if (!env.aiEnabled) return mockGenerateTodos(prompt, count);
+/**
+ * The assistant decides how many todos a request needs. This cap only guards
+ * against a runaway response (for example, a prompt asking for thousands).
+ */
+const MAX_GENERATED_TODOS = 25;
+
+export async function generateTodos(project: ProjectRecord, prompt: string): Promise<DraftTodo[]> {
+  if (!env.aiEnabled) return mockGenerateTodos(prompt);
 
   const reply = await complete([
     {
       role: 'system',
       content:
         'You are an agile assistant that breaks a feature request into small, actionable todos for a software project. ' +
-        `Reply with JSON only, no prose, in this exact shape: {"todos":[{"title":string,"description":string,"type":"task"|"story"|"bug","priority":"low"|"medium"|"high"|"urgent","storyPoints":${STORY_POINTS.join('|')}}]}. ` +
+        `Reply with JSON only, no prose, in this exact shape: {"todos":[{"title":string,"description":string,"type":${TODO_TYPES.map((t) => `"${t}"`).join('|')},"priority":"low"|"medium"|"high"|"urgent","storyPoints":${STORY_POINTS.join('|')}}]}. ` +
         'Titles are short and start with a verb. Descriptions are 1–3 sentences with acceptance criteria. ' +
-        `Return exactly ${count} todos. Do not repeat todos that already exist in the backlog.`,
+        'Choose a sensible number of todos for the scope of the request — enough to cover it without inventing unrelated work. ' +
+        'Do not repeat todos that already exist in the backlog.',
     },
     { role: 'user', content: `${projectContext(project)}\n\nFeature request:\n${prompt}` },
   ]);
   const parsed = draftSchema.safeParse(extractJson(reply));
-  if (!parsed.success) return mockGenerateTodos(prompt, count); // be forgiving: never leave the user empty-handed
-  return parsed.data.todos.slice(0, count);
+  if (!parsed.success) return mockGenerateTodos(prompt); // be forgiving: never leave the user empty-handed
+  return parsed.data.todos.slice(0, MAX_GENERATED_TODOS);
 }
 
-function mockGenerateTodos(prompt: string, count: number): DraftTodo[] {
+function mockGenerateTodos(prompt: string): DraftTodo[] {
   // A list in the prompt ("- a\n- b" or "a, b, c") becomes one todo per item.
   const items = prompt
     .split(/\n|;|,(?=\s)/)
     .map((s) => s.replace(/^\s*([-*•]|\d+[.)])\s*/, '').trim())
     .filter((s) => s.length > 2);
   if (items.length > 1) {
-    return items.slice(0, count).map((title, i) => ({
+    return items.slice(0, MAX_GENERATED_TODOS).map((title, i) => ({
       title: title.charAt(0).toUpperCase() + title.slice(1),
       description: `Implement "${title}". Done when it works end to end and is reviewed.`,
-      type: /bug|fix|error|crash/i.test(title) ? 'bug' : 'task',
+      type: /bug|fix|error|crash/i.test(title)
+        ? 'bug'
+        : /improve|enhance|polish|refine|optimiz|optimi[sz]e/i.test(title)
+          ? 'enhancement'
+          : /epic|overhaul|redesign|rewrite/i.test(title)
+            ? 'epic'
+            : 'task',
       priority: i === 0 ? 'high' : 'medium',
       storyPoints: STORY_POINTS[(i % 3) + 1]!,
     }));
@@ -110,21 +123,139 @@ function mockGenerateTodos(prompt: string, count: number): DraftTodo[] {
 
   const topic = prompt.trim().replace(/[.!?]+$/, '').slice(0, 80);
   const all: DraftTodo[] = [
-    { title: `Design the UI for ${topic}`, description: `Sketch the screens and states (empty, loading, error) for ${topic}.`, type: 'task', priority: 'high', storyPoints: 2 },
+    { title: `Design the UI for ${topic}`, description: `Sketch the screens and states (empty, loading, error) for ${topic}.`, type: 'epic', priority: 'high', storyPoints: 5 },
     { title: `Build the main ${topic} components`, description: `Create the components and layout for ${topic}. Done when it matches the agreed design.`, type: 'story', priority: 'high', storyPoints: 5 },
     { title: `Connect ${topic} to the API`, description: `Fetch and save data for ${topic}. Show a loader while waiting and an error message on failure.`, type: 'task', priority: 'high', storyPoints: 3 },
     { title: `Validate ${topic} forms`, description: 'Validate every input on the client and show the server validation errors under each field.', type: 'task', priority: 'medium', storyPoints: 2 },
     { title: `Handle edge cases for ${topic}`, description: 'Empty data, very long text, slow network and expired session.', type: 'bug', priority: 'medium', storyPoints: 2 },
     { title: `Make ${topic} responsive`, description: 'Works from 360px phones to wide desktop screens.', type: 'task', priority: 'medium', storyPoints: 3 },
+    { title: `Polish the ${topic} experience`, description: 'Tighten spacing, transitions and copy so the flow feels finished.', type: 'enhancement', priority: 'medium', storyPoints: 2 },
     { title: `Write tests for ${topic}`, description: 'Cover the main happy path and one error path.', type: 'task', priority: 'low', storyPoints: 3 },
-    { title: `Improve accessibility of ${topic}`, description: 'Keyboard navigation, focus states, labels and color contrast.', type: 'task', priority: 'low', storyPoints: 2 },
+    { title: `Improve accessibility of ${topic}`, description: 'Keyboard navigation, focus states, labels and color contrast.', type: 'enhancement', priority: 'low', storyPoints: 2 },
     { title: `Add analytics events for ${topic}`, description: 'Track the key user actions.', type: 'task', priority: 'low', storyPoints: 1 },
     { title: `Document ${topic}`, description: 'Short README section on how it works and how to test it.', type: 'task', priority: 'low', storyPoints: 1 },
   ];
-  return all.slice(0, count);
+  return all.slice(0, MAX_GENERATED_TODOS);
 }
 
-// ─────────────────────────── 2. Plan sprint ───────────────────────────
+// ─────────────────────────── 2. Improve todo ───────────────────────────
+
+export interface TodoImprovement {
+  suggestion: DraftTodo;
+  reasoning: string;
+  /** Present only when a provider error forced the deterministic fallback. */
+  source?: AiSource;
+}
+
+const improveSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000).catch(''),
+  type: z.enum(TODO_TYPES).catch('task'),
+  priority: z.enum(TODO_PRIORITIES).catch('medium'),
+  storyPoints: z.unknown().transform(snapPoints),
+  reasoning: z.string().max(2000).catch(''),
+});
+
+const IMPROVE_VERBS = {
+  task: 'Implement',
+  story: 'Deliver',
+  bug: 'Fix',
+  epic: 'Plan',
+  enhancement: 'Improve',
+} as const;
+
+const DEFAULT_POINTS = { task: 3, story: 5, bug: 2, epic: 8, enhancement: 3 } as const;
+
+/**
+ * Rewrites one todo in the context of its project. Like the other assistant
+ * features it only suggests: nothing is saved until the user updates the todo.
+ */
+export async function improveTodo(project: ProjectRecord, todo: TodoRecord): Promise<TodoImprovement> {
+  if (!env.aiEnabled) return mockImproveTodo(project, todo);
+
+  let reply: string;
+  try {
+    reply = await complete([
+      {
+        role: 'system',
+        content:
+          'You are an agile assistant that improves one existing todo so it is clearer, smaller and easier to deliver. ' +
+          'Use the project context to keep it consistent with the rest of the backlog, but keep the original intent and scope: ' +
+          'never invent unrelated work. ' +
+          `Reply with JSON only, no prose, in this exact shape: {"title":string,"description":string,"type":${TODO_TYPES.map((t) => `"${t}"`).join('|')},"priority":"low"|"medium"|"high"|"urgent","storyPoints":${STORY_POINTS.join('|')},"reasoning":string}. ` +
+          'The title is short and starts with a verb. The description is 1–3 sentences with concrete acceptance criteria. ' +
+          'The reasoning is 1–2 sentences explaining what you changed and why.',
+      },
+      {
+        role: 'user',
+        content: [
+          projectContext(project),
+          '',
+          'Todo to improve:',
+          `Key: ${todo.key}`,
+          `Title: ${todo.title}`,
+          `Description: ${todo.description || '(empty)'}`,
+          `Type: ${todo.type}, priority: ${todo.priority}, story points: ${todo.storyPoints ?? 'not estimated'}, status: ${todo.status}`,
+          `Labels: ${todo.labels.length ? todo.labels.join(', ') : '(none)'}`,
+          todo.subtasks.length
+            ? `Subtasks:\n${todo.subtasks.map((s) => `- [${s.done ? 'x' : ' '}] ${s.title}`).join('\n')}`
+            : 'Subtasks: (none)',
+        ].join('\n'),
+      },
+    ]);
+  } catch {
+    // A provider outage or blocked region must not make the button useless.
+    return { ...mockImproveTodo(project, todo), source: 'mock' };
+  }
+  const parsed = improveSchema.safeParse(extractJson(reply));
+  if (!parsed.success) return { ...mockImproveTodo(project, todo), source: 'mock' }; // be forgiving: fall back to the deterministic rewrite
+  const { reasoning, ...suggestion } = parsed.data;
+  return { suggestion, reasoning: reasoning || 'Rewrote the todo to be clearer and more actionable.' };
+}
+
+function mockImproveTodo(project: ProjectRecord, todo: TodoRecord): TodoImprovement {
+  const text = `${todo.title} ${todo.description}`.toLowerCase();
+  const rawTitle = todo.title.trim().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+  const startsWithVerb = /^(add|build|create|design|fix|implement|improve|make|plan|refactor|remove|rename|ship|split|update|write)\b/i.test(
+    rawTitle,
+  );
+  const type = /crash|broken|error|fail|bug|regression/.test(text) ? 'bug' : todo.type;
+  const lowerFirst = (value: string) =>
+    /^[A-Z][a-z]/.test(value) ? value.charAt(0).toLowerCase() + value.slice(1) : value;
+  const title = startsWithVerb ? rawTitle : `${IMPROVE_VERBS[type]} ${lowerFirst(rawTitle)}`;
+
+  const outcome = lowerFirst(title);
+  const doneWhen =
+    type === 'bug'
+      ? 'the bug no longer reproduces, the root cause has a regression test, and related flows still work'
+      : type === 'epic'
+        ? 'it is split into smaller stories with clear acceptance criteria and the first slice can start'
+        : type === 'story'
+          ? 'it works end to end from the user’s point of view, matches the agreed design, and every acceptance criterion is verified'
+          : type === 'enhancement'
+            ? 'the improvement is visible to users, existing behaviour is unchanged, and at least one test covers it'
+            : 'the change works end to end, is reviewed, and the relevant tests pass';
+  const description = [
+    todo.description.trim() || `Deliver ${outcome}.`,
+    `Done when ${doneWhen}.`,
+  ].join('\n\n');
+
+  const priority = /blocker|urgent|critical|security|asap/.test(text)
+    ? 'urgent'
+    : /important|must have|core|required/.test(text)
+      ? 'high'
+      : todo.priority;
+  const storyPoints = todo.storyPoints ?? DEFAULT_POINTS[type];
+
+  return {
+    suggestion: { title, description, type, priority, storyPoints },
+    reasoning:
+      `Tightened the title, added explicit acceptance criteria, and checked the scope against the “${project.name}” backlog.` +
+      (type !== todo.type ? ` Reclassified it as a ${type} because of its wording.` : ''),
+  };
+}
+
+// ─────────────────────────── 3. Plan sprint ───────────────────────────
 
 export interface SprintPlan {
   goal: string;
@@ -214,7 +345,7 @@ function mockPlanSprint(backlog: TodoRecord[], capacity: number, focus?: string)
   };
 }
 
-// ─────────────────────────── 3. Summarize sprint ───────────────────────────
+// ─────────────────────────── 4. Summarize sprint ───────────────────────────
 
 export async function summarizeSprint(project: ProjectRecord, sprint: SprintRecord): Promise<string> {
   const todos = todosOfSprint(sprint.id);
@@ -279,7 +410,7 @@ export async function summarizeSprint(project: ProjectRecord, sprint: SprintReco
   );
 }
 
-// ─────────────────────────── 4. Chat ───────────────────────────
+// ─────────────────────────── 5. Chat ───────────────────────────
 
 export async function chat(project: ProjectRecord, messages: ChatMessage[]): Promise<string> {
   if (!env.aiEnabled) return mockChat(project, messages.at(-1)!.content);

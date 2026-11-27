@@ -6,6 +6,7 @@ import {
   type TodoStatus,
 } from '../../../types/api';
 import type { SprintColumns, SprintFormValues } from '../types/sprints.types';
+import { lt, useLocaleStore } from '../../../i18n';
 
 const DAY_MS = 86_400_000;
 
@@ -26,12 +27,13 @@ export function addDaysIso(date: string, days: number): string {
   return value.toISOString().slice(0, 10);
 }
 
-/** "2026-11-12" → "12 Nov 2026". Invalid values are returned untouched. */
-export function formatSprintDate(value: string): string {
+/** "2026-11-12" → "12 Nov 2026" (or the active locale's equivalent). Invalid values are returned untouched. */
+export function formatSprintDate(value: string, locale?: string): string {
   const date = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return value;
 
-  return new Intl.DateTimeFormat('en-GB', {
+  const activeLocale = locale ?? useLocaleStore.getState().locale;
+  return new Intl.DateTimeFormat(activeLocale === 'en' ? 'en-GB' : activeLocale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -39,11 +41,55 @@ export function formatSprintDate(value: string): string {
   }).format(date);
 }
 
-export function formatSprintRange(startDate: string | null, endDate: string | null): string {
-  if (!startDate && !endDate) return 'No dates yet';
-  if (startDate && !endDate) return `From ${formatSprintDate(startDate)}`;
-  if (!startDate && endDate) return `Until ${formatSprintDate(endDate)}`;
-  return `${formatSprintDate(startDate as string)} – ${formatSprintDate(endDate as string)}`;
+export interface SprintDateLabels {
+  noDates: string;
+  from: string;
+  until: string;
+  range: string;
+  noEndDate: string;
+  daysLeft: string;
+  dayLeft: string;
+  endsToday: string;
+  endedYesterday: string;
+  endedDaysAgo: string;
+}
+
+const DEFAULT_DATE_LABELS: SprintDateLabels = {
+  get noDates() { return lt('No dates yet'); },
+  get from() { return lt('From {date}'); },
+  get until() { return lt('Until {date}'); },
+  get range() { return lt('{start} – {end}'); },
+  get noEndDate() { return lt('No end date'); },
+  get daysLeft() { return lt('{count} days left'); },
+  get dayLeft() { return lt('{count} day left'); },
+  get endsToday() { return lt('Ends today'); },
+  get endedYesterday() { return lt('Ended yesterday'); },
+  get endedDaysAgo() { return lt('Ended {count} days ago'); },
+};
+
+function fillTemplate(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in vars ? String(vars[key]) : match,
+  );
+}
+
+export function formatSprintRange(
+  startDate: string | null,
+  endDate: string | null,
+  locale?: string,
+  labels: SprintDateLabels = DEFAULT_DATE_LABELS,
+): string {
+  if (!startDate && !endDate) return labels.noDates;
+  if (startDate && !endDate) {
+    return fillTemplate(labels.from, { date: formatSprintDate(startDate, locale) });
+  }
+  if (!startDate && endDate) {
+    return fillTemplate(labels.until, { date: formatSprintDate(endDate, locale) });
+  }
+  return fillTemplate(labels.range, {
+    start: formatSprintDate(startDate as string, locale),
+    end: formatSprintDate(endDate as string, locale),
+  });
 }
 
 /** Whole days from today to the end date; negative when the date has passed. */
@@ -57,14 +103,18 @@ export function daysRemaining(endDate: string | null, from = todayIso()): number
   return Math.round((end - start) / DAY_MS);
 }
 
-export function daysRemainingLabel(endDate: string | null, from = todayIso()): string {
+export function daysRemainingLabel(
+  endDate: string | null,
+  from = todayIso(),
+  labels: SprintDateLabels = DEFAULT_DATE_LABELS,
+): string {
   const days = daysRemaining(endDate, from);
-  if (days === null) return 'No end date';
-  if (days > 1) return `${days} days left`;
-  if (days === 1) return '1 day left';
-  if (days === 0) return 'Ends today';
-  if (days === -1) return 'Ended yesterday';
-  return `Ended ${Math.abs(days)} days ago`;
+  if (days === null) return labels.noEndDate;
+  if (days > 1) return fillTemplate(labels.daysLeft, { count: days });
+  if (days === 1) return fillTemplate(labels.dayLeft, { count: days });
+  if (days === 0) return labels.endsToday;
+  if (days === -1) return labels.endedYesterday;
+  return fillTemplate(labels.endedDaysAgo, { count: Math.abs(days) });
 }
 
 /** Round a ratio to a whole percentage, guarding the empty-sprint case. */
@@ -110,6 +160,32 @@ export function sortSprintTodos(
       a.order - b.order ||
       a.createdAt.localeCompare(b.createdAt),
   );
+}
+
+export interface HorizontalBounds {
+  left: number;
+  right: number;
+}
+
+/**
+ * The minimal `scrollLeft` delta that brings `target` fully inside `viewport`.
+ *
+ * The sprint board can be wider than its viewport, so after a card moves the
+ * board follows it without scrolling the page. The delta is physical, which
+ * keeps the maths correct in RTL: adding it to `scrollLeft` moves the content
+ * toward the target in both writing directions.
+ */
+export function revealDelta(
+  viewport: HorizontalBounds,
+  target: HorizontalBounds,
+  gutter = 4,
+): number {
+  const left = viewport.left + gutter;
+  const right = viewport.right - gutter;
+
+  if (target.left < left) return target.left - left;
+  if (target.right > right) return target.right - right;
+  return 0;
 }
 
 /**
@@ -168,7 +244,7 @@ export function nextSprintName(sprints: Sprint[]): string {
     return match ? Math.max(max, Number(match[1])) : max;
   }, 0);
 
-  return `Sprint ${Math.max(highest + 1, sprints.length + 1)}`;
+  return lt('Sprint {n}', { n: Math.max(highest + 1, sprints.length + 1) });
 }
 
 export function toSprintFormValues(sprint?: Sprint): SprintFormValues {

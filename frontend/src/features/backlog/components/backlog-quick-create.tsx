@@ -1,10 +1,13 @@
+import { lt } from '../../../i18n';
 import { useRef, useState, type FormEvent } from 'react';
-import { Alert, Button } from '../../../components/ui';
+import { Alert, Button, SelectField } from '../../../components/ui';
 import { errorMessage } from '../../../services/client';
+import type { TodoType } from '../../../types/api';
 import {
   QUICK_CREATE_INPUT_ID,
   TODO_LIMITS,
   TODO_MESSAGES,
+  TODO_TYPE_OPTIONS,
 } from '../constants/backlog.constants';
 import { useCreateTodo } from '../hooks/use-create-todo';
 import { zodFieldErrors } from '../../../lib/zod-field-errors';
@@ -27,6 +30,7 @@ export function BacklogQuickCreate({ projectId, onCreated }: BacklogQuickCreateP
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [title, setTitle] = useState('');
+  const [type, setType] = useState<TodoType>('task');
   const [error, setError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -34,22 +38,22 @@ export function BacklogQuickCreate({ projectId, onCreated }: BacklogQuickCreateP
     event.preventDefault();
     setSubmitError(null);
 
-    const parsed = quickTodoSchema.safeParse({ title });
+    const parsed = quickTodoSchema.safeParse({ title, type });
     if (!parsed.success) {
-      setError(Object.values(zodFieldErrors(parsed.error))[0] ?? 'Enter a title first.');
+      setError(Object.values(zodFieldErrors(parsed.error))[0] ?? lt('Enter a title first.'));
       return;
     }
 
-    const submitted = parsed.data.title;
+    const submitted = parsed.data;
     setError(null);
     setTitle('');
 
     try {
-      await createTodo.mutateAsync({ title: submitted });
+      await createTodo.mutateAsync({ title: submitted.title, type: submitted.type });
       onCreated();
       inputRef.current?.focus();
     } catch (caught) {
-      setTitle(submitted);
+      setTitle(submitted.title);
       const fields = todoServerErrors(caught);
       if (fields.title) {
         setError(fields.title);
@@ -84,7 +88,7 @@ export function BacklogQuickCreate({ projectId, onCreated }: BacklogQuickCreateP
                 }
               }}
               placeholder={TODO_MESSAGES.quickCreatePlaceholder}
-              aria-label="New todo title"
+              aria-label={lt('New todo title')}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'quick-create-error' : 'quick-create-hint'}
               maxLength={TODO_LIMITS.titleMax}
@@ -99,19 +103,29 @@ export function BacklogQuickCreate({ projectId, onCreated }: BacklogQuickCreateP
             />
           </div>
           <Button type="submit" loading={createTodo.isPending} className="shrink-0">
-            Add
+            {lt('Add')}
           </Button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <SelectField
+            aria-label={lt('Todo type')}
+            value={type}
+            onChange={(value) => setType(value as TodoType)}
+            options={TODO_TYPE_OPTIONS}
+            className="w-36 shrink-0"
+            disabled={createTodo.isPending}
+          />
+          <p id="quick-create-hint" className="text-[11px] text-muted-foreground">
+            {TODO_MESSAGES.quickCreateHint}
+          </p>
         </div>
 
         {error ? (
           <p id="quick-create-error" role="alert" className="text-[11px] text-error">
             {error}
           </p>
-        ) : (
-          <p id="quick-create-hint" className="text-[11px] text-muted-foreground">
-            {TODO_MESSAGES.quickCreateHint}
-          </p>
-        )}
+        ) : null}
 
         {submitError ? <Alert variant="error" message={submitError} /> : null}
       </form>

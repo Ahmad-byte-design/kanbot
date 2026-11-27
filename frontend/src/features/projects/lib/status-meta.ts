@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import {
   BookOpen,
   Box,
@@ -115,8 +116,8 @@ export function statusOptions(statuses: ProjectStatus[]): { value: string; label
 
 /** The legacy default labels, used when a todo points at a removed status. */
 export const LEGACY_STATUS_LABELS: Record<string, string> = {
-  todo: 'To do',
-  in_progress: 'In progress',
-  in_review: 'In review',
-  done: 'Done',
+  get todo() { return lt('To do'); },
+  get in_progress() { return lt('In progress'); },
+  get in_review() { return lt('In review'); },
+  get done() { return lt('Done'); },
 };

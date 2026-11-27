@@ -3,6 +3,7 @@ import type {
   TodoListResponse,
   TodoPriority,
   TodoStatus,
+  TodoSubtask,
   TodoType,
   UpdateTodoRequest,
 } from '../../../types/api';
@@ -18,6 +19,8 @@ export interface TodoFormValues {
   storyPoints: string;
   /** Comma-separated, as typed by the user. */
   labels: string;
+  /** A local checklist; empty rows are dropped before saving. */
+  subtasks: TodoSubtask[];
   /** '' = no due date, otherwise YYYY-MM-DD. */
   dueDate: string;
   /** '' = the backlog, otherwise a sprint id. */

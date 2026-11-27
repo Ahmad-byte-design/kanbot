@@ -27,7 +27,6 @@ export type AssistantDialog = 'generate-todos' | 'plan-sprint' | 'summarize' | n
 
 export interface GenerateTodosFormValues {
   prompt: string;
-  count: string;
 }
 
 export interface PlanSprintFormValues {

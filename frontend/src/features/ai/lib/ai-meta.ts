@@ -1,4 +1,5 @@
 import type { AiSource, DraftTodo, StoryPoints, TodoPriority, TodoType } from '../../../types/api';
+import { lt } from '../../../i18n';
 import type { DraftTodoRow } from '../types/ai.types';
 
 let nextId = 0;
@@ -31,26 +32,28 @@ export function sourceTone(source: AiSource | null | undefined): string {
 }
 
 export const TODO_TYPE_CHOICES: { value: TodoType; label: string }[] = [
-  { value: 'task', label: 'Task' },
-  { value: 'story', label: 'Story' },
-  { value: 'bug', label: 'Bug' },
+  { value: 'task', get label() { return lt('Task'); } },
+  { value: 'story', get label() { return lt('Story'); } },
+  { value: 'bug', get label() { return lt('Bug'); } },
+  { value: 'epic', get label() { return lt('Epic'); } },
+  { value: 'enhancement', get label() { return lt('Enhancement'); } },
 ];
 
 export const TODO_PRIORITY_CHOICES: { value: TodoPriority; label: string }[] = [
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
-  { value: 'urgent', label: 'Urgent' },
+  { value: 'low', get label() { return lt('Low'); } },
+  { value: 'medium', get label() { return lt('Medium'); } },
+  { value: 'high', get label() { return lt('High'); } },
+  { value: 'urgent', get label() { return lt('Urgent'); } },
 ];
 
 export const STORY_POINT_CHOICES: { value: string; label: string }[] = [
-  { value: '', label: 'No estimate' },
-  { value: '1', label: '1 point' },
-  { value: '2', label: '2 points' },
-  { value: '3', label: '3 points' },
-  { value: '5', label: '5 points' },
-  { value: '8', label: '8 points' },
-  { value: '13', label: '13 points' },
+  { value: '', get label() { return lt('No estimate'); } },
+  { value: '1', get label() { return lt('1 point'); } },
+  { value: '2', get label() { return lt('2 points'); } },
+  { value: '3', get label() { return lt('3 points'); } },
+  { value: '5', get label() { return lt('5 points'); } },
+  { value: '8', get label() { return lt('8 points'); } },
+  { value: '13', get label() { return lt('13 points'); } },
 ];
 
 export function parsePoints(value: string): StoryPoints | null {

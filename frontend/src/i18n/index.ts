@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { en, type TranslationKey } from './locales/en';
 import { ar } from './locales/ar';
+import { extraAr } from './extra-ar';
 import { useLocaleStore, type Locale } from './locale.store';
 
 export type { Locale, TranslationKey };
@@ -20,6 +21,19 @@ function interpolate(template: string, vars?: TranslateVars): string {
 /** Translate outside React (services, tests, non-component helpers). */
 export function translate(locale: Locale, key: TranslationKey, vars?: TranslateVars): string {
   return interpolate(dictionaries[locale][key] ?? en[key] ?? key, vars);
+}
+
+/**
+ * Translate a legacy literal (constants, schemas and components that predate
+ * the semantic key dictionary). The English source string is the lookup key;
+ * in English locales it is returned unchanged, so existing English assertions
+ * and behaviour are preserved. `{placeholders}` are interpolated from `vars`.
+ */
+export function lt(english: string, vars?: TranslateVars): string {
+  const locale = useLocaleStore.getState().locale;
+  const template =
+    locale === 'ar' ? (extraAr[english] ?? english) : english;
+  return interpolate(template, vars);
 }
 
 /**

@@ -1,3 +1,4 @@
+import { lt } from '../../i18n';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
 export type AlertVariant = 'error' | 'success' | 'info';
@@ -42,7 +43,7 @@ export function Alert({ variant, message, title, onClose }: AlertProps) {
           type="button"
           className="ms-auto shrink-0 rounded p-0.5 text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onClose}
-          aria-label="Dismiss"
+          aria-label={lt('Dismiss')}
         >
           <X size={14} strokeWidth={2.2} aria-hidden="true" />
         </button>

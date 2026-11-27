@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { Alert, Button, Modal, TextField, TextareaField } from '../../../components/ui';
 import { errorMessage, fieldErrors } from '../../../services/client';
@@ -104,10 +105,10 @@ export function SprintFormDialog({
       footer={
         <>
           <Button type="button" variant="ghost" onClick={requestClose} disabled={pending}>
-            Cancel
+            {lt('Cancel')}
           </Button>
           <Button type="submit" form="sprint-form" loading={pending}>
-            {isEdit ? 'Save changes' : SPRINT_MESSAGES.create}
+            {isEdit ? lt('Save changes') : SPRINT_MESSAGES.create}
           </Button>
         </>
       }
@@ -119,7 +120,7 @@ export function SprintFormDialog({
           label={SPRINT_MESSAGES.nameLabel}
           value={values.name}
           onChange={(value) => updateField('name', value)}
-          placeholder="Sprint 1"
+          placeholder={lt('Sprint 1')}
           error={errors.name}
           maxLength={SPRINT_LIMITS.nameMax}
           disabled={pending}

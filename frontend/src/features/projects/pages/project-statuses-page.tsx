@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { Alert, Button, Modal, TextField } from '../../../components/ui';
@@ -5,14 +6,12 @@ import { errorMessage } from '../../../services/client';
 import { useTranslation, type TranslationKey } from '../../../i18n';
 import type { ProjectStatus, StatusColor } from '../../../types/api';
 import { ProjectErrorState } from '../components/project-error-state';
-import { ProjectFormDialog } from '../components/project-form-dialog';
 import { ProjectShell } from '../components/project-shell';
 import { ProjectWorkspaceHeader } from '../components/project-workspace-header';
 import { ProjectWorkspaceSkeleton } from '../components/projects-skeleton';
 import { projectToneClass } from '../lib/project-tone';
 import { useProject } from '../hooks/use-project';
 import { PlusIcon, PencilIcon, TrashIcon, ArrowUpIcon, ArrowDownIcon } from '../../../assets/icons';
-import { PROJECT_ROUTES } from '../constants/projects.constants';
 import {
   useCreateStatus,
   useDeleteStatus,
@@ -160,7 +159,6 @@ export function ProjectStatusesPage() {
   const [editing, setEditing] = useState<ProjectStatus | null>(null);
   const [deleting, setDeleting] = useState<ProjectStatus | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [projectEditOpen, setProjectEditOpen] = useState(false);
 
   const updateStatus = useUpdateStatus(projectId ?? '');
   const deleteStatus = useDeleteStatus(projectId ?? '');
@@ -171,7 +169,7 @@ export function ProjectStatusesPage() {
     return (
       <ProjectErrorState
         notFound={false}
-        message={errorMessage(error, 'The project could not be loaded.')}
+        message={errorMessage(error, lt('The project could not be loaded.'))}
         onRetry={() => void refetch()}
       />
     );
@@ -209,27 +207,25 @@ export function ProjectStatusesPage() {
   return (
     <ProjectShell project={project}>
       <div className={projectToneClass(project.id)}>
-        <ProjectWorkspaceHeader
-          project={project}
-          actions={
+        <ProjectWorkspaceHeader project={project} />
+
+        <main className="mx-auto max-w-3xl px-3 py-6 sm:px-5">
+          <header className="flex max-w-2xl flex-wrap items-start justify-between gap-3">
+            <div>
+              {/* <p className="text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
+                {PROJECT_ROUTES.statuses(project.id)}
+              </p> */}
+              <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">
+                {t('statuses.title')}
+              </h1>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                {t('statuses.description')}
+              </p>
+            </div>
             <Button type="button" size="sm" onClick={() => setFormOpen(true)}>
               <PlusIcon width={15} height={15} />
               {t('statuses.add')}
             </Button>
-          }
-        />
-
-        <main className="mx-auto max-w-3xl px-3 py-6 sm:px-5">
-          <header className="max-w-2xl">
-            <p className="text-[11px] font-semibold tracking-[0.14em] text-primary uppercase">
-              {PROJECT_ROUTES.statuses(project.id)}
-            </p>
-            <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">
-              {t('statuses.title')}
-            </h1>
-            <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
-              {t('statuses.description')}
-            </p>
           </header>
 
           {actionError ? (
@@ -310,11 +306,6 @@ export function ProjectStatusesPage() {
             <p className="mt-6 text-sm text-muted-foreground">{t('statuses.empty')}</p>
           ) : null}
 
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-border pt-4">
-            <Button type="button" variant="outline" size="sm" onClick={() => setProjectEditOpen(true)}>
-              {t('projectForm.editTitle')}
-            </Button>
-          </div>
         </main>
       </div>
 
@@ -358,9 +349,6 @@ export function ProjectStatusesPage() {
         </Modal>
       ) : null}
 
-      {projectEditOpen ? (
-        <ProjectFormDialog mode="edit" project={project} onClose={() => setProjectEditOpen(false)} />
-      ) : null}
     </ProjectShell>
   );
 }

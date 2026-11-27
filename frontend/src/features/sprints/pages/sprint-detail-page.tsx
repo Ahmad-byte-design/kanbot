@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { motion } from 'framer-motion';
@@ -13,6 +14,7 @@ import {
   projectToneClass,
   useProject,
 } from '../../projects';
+import { canManageProject } from '../../projects/lib/project-access';
 import {
   PointsBadge,
   PriorityTag,
@@ -86,7 +88,7 @@ export function SprintDetailPage() {
     return (
       <ProjectErrorState
         notFound={notFound}
-        message={errorMessage(error, 'The project could not be loaded.')}
+        message={errorMessage(error, lt('The project could not be loaded.'))}
         onRetry={() => void refetch()}
       />
     );
@@ -102,12 +104,13 @@ export function SprintDetailPage() {
     ? String(sprint.completedStats.carriedOver)
     : '—';
   const statusIds = normalizeProjectStatuses(project).map((status) => status.id);
+  const canManage = canManageProject(project);
   const todos = board.data
     ? sortSprintTodos(flattenColumns(board.data.columns, statusIds), statusIds)
     : [];
 
   return (
-    <ProjectShell project={project}>
+    <ProjectShell project={project} surfaceId={`sprint:${sprintId ?? 'unknown'}`}>
       <div className={projectToneClass(project.id)}>
         <ProjectWorkspaceHeader project={project} />
 
@@ -137,7 +140,7 @@ export function SprintDetailPage() {
                 {SPRINT_MESSAGES.detailNotFound}
               </h2>
               <p className="mx-auto mt-1.5 max-w-sm text-[13px] text-muted-foreground">
-                It may have been deleted, or it belongs to a different project.
+                {lt('It may have been deleted, or it belongs to a different project.')}
               </p>
               <Link
                 to={PROJECT_ROUTES.sprints(project.id)}
@@ -149,10 +152,10 @@ export function SprintDetailPage() {
           ) : board.error || !sprint || !stats ? (
             <div className="mt-4 rounded-lg border border-border bg-card px-6 py-8 text-center">
               <h2 className="font-display text-lg font-semibold text-foreground">
-                Could not load this sprint
+                {lt('Could not load this sprint')}
               </h2>
               <p className="mx-auto mt-1.5 max-w-sm text-[13px] text-muted-foreground">
-                {errorMessage(board.error, 'The sprint could not be loaded.')}
+                {errorMessage(board.error, lt('The sprint could not be loaded.'))}
               </p>
               <Button
                 type="button"
@@ -160,7 +163,7 @@ export function SprintDetailPage() {
                 className="mt-5"
                 onClick={() => void board.refetch()}
               >
-                Try again
+                {lt('Try again')}
               </Button>
             </div>
           ) : (
@@ -177,7 +180,7 @@ export function SprintDetailPage() {
                     </div>
 
                     <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted-foreground">
-                      {sprint.goal || 'No goal was written for this sprint.'}
+                      {sprint.goal || lt('No goal was written for this sprint.')}
                     </p>
 
                     <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -192,7 +195,7 @@ export function SprintDetailPage() {
                       ) : null}
                       {sprint.status === 'completed' && sprint.completedAt ? (
                         <span className="rounded bg-muted px-2 py-0.5 text-muted-foreground">
-                          Completed {formatSprintDate(sprint.completedAt.slice(0, 10))}
+                          {lt('Completed {date}', { date: formatSprintDate(sprint.completedAt.slice(0, 10)) })}
                         </span>
                       ) : null}
                     </div>
@@ -205,11 +208,13 @@ export function SprintDetailPage() {
                           to={PROJECT_ROUTES.board(project.id)}
                           className="inline-flex h-8 items-center justify-center rounded-md border border-border px-3 text-xs font-medium text-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          Open board
+                          {lt('Open board')}
                         </Link>
-                        <Button type="button" size="sm" onClick={() => setCompleteOpen(true)}>
-                          {SPRINT_MESSAGES.complete}
-                        </Button>
+                        {canManage ? (
+                          <Button type="button" size="sm" onClick={() => setCompleteOpen(true)}>
+                            {SPRINT_MESSAGES.complete}
+                          </Button>
+                        ) : null}
                       </>
                     ) : null}
                     {sprint.status === 'planned' ? (
@@ -226,40 +231,40 @@ export function SprintDetailPage() {
 
               <dl className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <DetailStat
-                  label="Completed todos"
+                  label={lt('Completed todos')}
                   value={`${stats.doneTodos} / ${stats.totalTodos}`}
-                  hint={`${stats.totalTodos - stats.doneTodos} still open`}
+                  hint={lt('{count} still open', { count: stats.totalTodos - stats.doneTodos })}
                 />
                 <DetailStat
-                  label="Points done"
+                  label={lt('Points done')}
                   value={`${stats.donePoints} / ${stats.totalPoints}`}
-                  hint={stats.totalPoints > 0 ? 'Story points delivered' : 'Nothing estimated'}
+                  hint={stats.totalPoints > 0 ? lt('Story points delivered') : lt('Nothing estimated')}
                 />
                 <DetailStat
-                  label="Carried over"
+                  label={lt('Carried over')}
                   value={carriedOver}
                   hint={
                     sprint.completedStats
-                      ? 'Unfinished at completion'
-                      : 'Recorded when the sprint completes'
+                      ? lt('Unfinished at completion')
+                      : lt('Recorded when the sprint completes')
                   }
                 />
                 <DetailStat
-                  label="Completion"
+                  label={lt('Completion')}
                   value={`${completion}%`}
-                  hint={`${stats.doneTodos} of ${stats.totalTodos} todos`}
+                  hint={lt('{done} of {total} todos', { done: stats.doneTodos, total: stats.totalTodos })}
                   tone
                 />
               </dl>
 
               <section
-                aria-label="Sprint todos"
+                aria-label={lt('Sprint todos')}
                 className="mt-3 overflow-hidden rounded-lg border border-border bg-card shadow-[0_1px_1px_rgba(9,30,66,0.08)]"
               >
                 <header className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-3.5 py-2 sm:px-4">
-                  <h3 className="font-display text-sm font-semibold text-foreground">Todos</h3>
+                  <h3 className="font-display text-sm font-semibold text-foreground">{lt('Todos')}</h3>
                   <span className="text-[11px] tabular-nums text-muted-foreground">
-                    {stats.totalTodos} {stats.totalTodos === 1 ? 'todo' : 'todos'} · {stats.totalPoints} pts
+                    {stats.totalTodos} {stats.totalTodos === 1 ? lt('todo') : lt('todos')} · {stats.totalPoints} pts
                   </span>
                 </header>
 
@@ -273,7 +278,7 @@ export function SprintDetailPage() {
                     </p>
                   </div>
                 ) : (
-                  <ul aria-label="Sprint todos" className="divide-y divide-border">
+                  <ul aria-label={lt('Sprint todos')} className="divide-y divide-border">
                     {todos.map((todo) => (
                       <li
                         key={todo.id}
@@ -304,7 +309,7 @@ export function SprintDetailPage() {
                 )}
               </section>
 
-              <SprintSummaryPanel projectId={project.id} sprint={sprint} />
+              <SprintSummaryPanel projectId={project.id} sprint={sprint} canManage={canManage} />
             </>
           )}
         </motion.main>

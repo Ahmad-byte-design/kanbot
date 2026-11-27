@@ -73,6 +73,9 @@ projectKeys.detail(id); // ["projects", "detail", id]
   warns about that before confirming. The cached detail is left alone (it is
   stale immediately), so revisiting the deleted URL refetches and shows the
   not-found state instead of refetching while the workspace is still mounted.
+- `AddProjectMemberButton` (project card and workspace header) invites an
+  existing account. Every project already owns a private backing group; the
+  first invite shares it, and legacy personal projects get a group lazily.
 
 Queries are `staleTime`-free on purpose: the list is cheap and switching tabs
 should show fresh counters. `refetchOnWindowFocus` is disabled globally.
@@ -83,9 +86,11 @@ should show fresh counters. `refetchOnWindowFocus` is disabled globally.
 |---|---|---|
 | `GET /projects` | — | `{ projects: ProjectWithStats[] }` |
 | `GET /projects/:id` | — | `{ project: ProjectWithStats }` |
-| `POST /projects` | `CreateProjectRequest` | `201 { project }` |
+| `POST /projects` | `CreateProjectRequest` | `201 { project }` (creates the project's auto group) |
 | `PATCH /projects/:id` | `UpdateProjectRequest` | `{ project }` |
-| `DELETE /projects/:id` | — | `204`, cascades todos and sprints |
+| `DELETE /projects/:id` | — | `204`, cascades todos, sprints and the auto group |
+| `GET /projects/:id/members` | — | `{ members: GroupMember[] }` |
+| `POST /projects/:id/members` | `{ email }` | `201 { member }` (owner only; lazily creates the backing group) |
 
 `ProjectWithStats.stats` carries `backlogCount`, `totalTodos` and
 `activeSprint: { id, name } | null`. There is no client-side counter maths; every
@@ -139,7 +144,8 @@ in an alert above the form.
   navigation.
 - **Responsive shell.** Below `lg` the dark rail becomes a compact header
   (brand, "All projects", sign out, switcher, horizontal nav). Above `lg` it is
-  a sticky full-height 272 px sidebar. Board and Sprints are real `NavLink`s,
+  a fixed full-height 236 px sidebar (64 px when collapsed), so it stays in
+  place while the page scrolls. Board and Sprints are real `NavLink`s,
   and the workspace header carries the **Ask AI** trigger on every page.
 - **The shell is shared.** `ProjectShell` owns the rail, switcher, project
   navigation and the mounted AI assistant (`AssistantHost`), so every project

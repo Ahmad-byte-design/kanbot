@@ -1,4 +1,6 @@
+import { lt } from '../../../i18n';
 import { useState } from 'react';
+import { SPRINT_STATUS_LABELS } from '../../sprints/constants/sprints.constants';
 import { Button, Modal, SelectField } from '../../../components/ui';
 import { AI_MESSAGES } from '../constants/ai.constants';
 import { useSprints } from '../../sprints/hooks/use-sprints';
@@ -54,7 +56,7 @@ export function SummarizeSprintDialog({
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>
-            Cancel
+            {lt('Cancel')}
           </Button>
           {selected ? (
             <Button
@@ -75,7 +77,7 @@ export function SummarizeSprintDialog({
 
         {sprints.isPending ? (
           <div className="rounded-xl border border-border bg-muted/25 p-4">
-            <AiSkeleton label="Loading sprints" />
+            <AiSkeleton label={lt('Loading sprints')} />
           </div>
         ) : sprints.error ? (
           <AiErrorAlert error={sprints.error} onRetry={() => void sprints.refetch()} />
@@ -91,7 +93,7 @@ export function SummarizeSprintDialog({
               onChange={selectSprint}
               options={candidates.map((sprint) => ({
                 value: sprint.id,
-                label: `${sprint.name} · ${sprint.status}`,
+                label: lt('{name} · {state}', { name: sprint.name, state: SPRINT_STATUS_LABELS[sprint.status] }),
               }))}
               disabled={pending}
               data-autofocus
@@ -116,7 +118,7 @@ export function SummarizeSprintDialog({
             ) : (
               <div className="rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-center">
                 <p className="text-sm font-medium text-foreground">
-                  No summary for {selected?.name ?? 'this sprint'} yet
+                  {lt('No summary for {name} yet', { name: selected?.name ?? lt('this sprint') })}
                 </p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
                   {AI_MESSAGES.summaryHint}

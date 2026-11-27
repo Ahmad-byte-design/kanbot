@@ -15,6 +15,7 @@ import {
   ChevronDown,
   CircleDot,
   Code2,
+  Copy,
   Eye,
   EyeOff,
   Flag,
@@ -33,11 +34,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Plug,
   Plus,
   RefreshCw,
   Rocket,
   Search,
   Send,
+  Settings,
   Sparkles,
   SquareCheckBig,
   Sun,
@@ -45,6 +48,7 @@ import {
   Target,
   Timer,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 
@@ -78,6 +82,7 @@ export const ChevronDownIcon = lucide(ChevronDown);
 export const CircleDotIcon = lucide(CircleDot);
 export const CloseIcon = lucide(X);
 export const CodeIcon = lucide(Code2);
+export const CopyIcon = lucide(Copy);
 export const EyeIcon = lucide(Eye);
 export const EyeOffIcon = lucide(EyeOff);
 export const FlagIcon = lucide(Flag);
@@ -86,6 +91,7 @@ export const InfoIcon = lucide(Info);
 export const LanguagesIcon = lucide(Languages);
 export const LayersIcon = lucide(Layers);
 export const LogoutIcon = lucide(LogOut);
+export const MembersIcon = lucide(Users);
 export const MenuIcon = lucide(Menu);
 export const MoonIcon = lucide(Moon);
 export const MoreIcon = lucide(MoreHorizontal);
@@ -94,10 +100,12 @@ export const PaletteIcon = lucide(Palette);
 export const PanelLeftCloseIcon = lucide(PanelLeftClose);
 export const PanelLeftOpenIcon = lucide(PanelLeftOpen);
 export const PencilIcon = lucide(Pencil);
+export const PlugIcon = lucide(Plug);
 export const PlusIcon = lucide(Plus);
 export const RefreshIcon = lucide(RefreshCw);
 export const RocketIcon = lucide(Rocket);
 export const SearchIcon = lucide(Search);
+export const SettingsIcon = lucide(Settings);
 export const SendIcon = lucide(Send);
 export const SparklesIcon = lucide(Sparkles);
 export const SprintIcon = lucide(Timer);
@@ -123,6 +131,7 @@ export {
   ChevronDown,
   CircleDot,
   Code2,
+  Copy,
   Eye,
   EyeOff,
   Flag,
@@ -141,11 +150,13 @@ export {
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
+  Plug,
   Plus,
   RefreshCw,
   Rocket,
   Search,
   Send,
+  Settings,
   Sparkles,
   SquareCheckBig,
   Sun,

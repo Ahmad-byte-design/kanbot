@@ -17,6 +17,14 @@ export const storyPoints = z
     message: `Story points must be one of ${STORY_POINTS.join(', ')}`,
   });
 
+/** Client-sent checklist items; the route/DB assigns stable ids. */
+export const subtaskInput = z.object({
+  title: z.string().trim().min(1, 'Subtask title is required').max(200),
+  done: z.boolean().default(false),
+});
+
+export const subtaskInputs = z.array(subtaskInput).max(50).default([]);
+
 export const createTodoSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(200),
   description: z.string().max(5000).default(''),
@@ -25,6 +33,7 @@ export const createTodoSchema = z.object({
   priority: priority.default('medium'),
   storyPoints: storyPoints.nullable().default(null),
   labels: z.array(z.string().trim().min(1).max(30)).max(10).default([]),
+  subtasks: subtaskInputs.default([]),
   dueDate: dateOnly.nullable().default(null),
   sprintId: z.string().nullable().default(null),
 });
@@ -38,6 +47,7 @@ export const updateTodoSchema = z
     priority,
     storyPoints: storyPoints.nullable(),
     labels: z.array(z.string().trim().min(1).max(30)).max(10),
+    subtasks: subtaskInputs,
     dueDate: dateOnly.nullable(),
     sprintId: z.string().nullable(),
   })

@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Todo, TodoStatus } from '../../../types/api';
@@ -6,6 +7,7 @@ import { STATUS_DOT_CLASS } from '../../projects/lib/status-meta';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  BookIcon,
   CheckIcon,
   MoreIcon,
 } from '../../../assets/icons';
@@ -14,7 +16,10 @@ interface SprintBoardCardMenuProps {
   todo: Todo;
   isFirst: boolean;
   isLast: boolean;
+  /** False for group members: hide the order controls. */
+  canManage?: boolean;
   onOpen: (todo: Todo) => void;
+  onAnalysis: (todo: Todo) => void;
   onMoveTop: (todo: Todo) => void;
   onMoveBottom: (todo: Todo) => void;
   onMoveToStatus: (todo: Todo, status: TodoStatus) => void;
@@ -45,7 +50,9 @@ export function SprintBoardCardMenu({
   todo,
   isFirst,
   isLast,
+  canManage = true,
   onOpen,
+  onAnalysis,
   onMoveTop,
   onMoveBottom,
   onMoveToStatus,
@@ -113,7 +120,7 @@ export function SprintBoardCardMenu({
       ref={menuRef}
       id={`board-menu-${todo.id}`}
       role="menu"
-      aria-label={`Actions for ${todo.key}`}
+      aria-label={lt('Actions for {key}', { key: todo.key })}
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
@@ -124,12 +131,21 @@ export function SprintBoardCardMenu({
       className="rise-in fixed z-50 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-2xl shadow-black/10"
     >
       <button type="button" role="menuitem" className={ITEM} onClick={() => run(() => onOpen(todo))}>
-        Open details
+        {lt('Open details')}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        className={ITEM}
+        onClick={() => run(() => onAnalysis(todo))}
+      >
+        <BookIcon width={15} height={15} className="shrink-0 text-muted-foreground" />
+        Find learning resources
       </button>
 
       <div className="my-1 border-t border-border" role="separator" />
 
-      <p className={HEADING}>Status</p>
+      <p className={HEADING}>{lt('Status')}</p>
       {statuses.map((status) => {
         const current = todo.status === status.id;
 
@@ -156,29 +172,33 @@ export function SprintBoardCardMenu({
         );
       })}
 
-      <div className="my-1 border-t border-border" role="separator" />
+      {canManage ? (
+        <>
+          <div className="my-1 border-t border-border" role="separator" />
 
-      <p className={HEADING}>Order in column</p>
-      <button
-        type="button"
-        role="menuitem"
-        className={ITEM}
-        disabled={isFirst}
-        onClick={() => run(() => onMoveTop(todo), true)}
-      >
-        <ArrowUpIcon width={15} height={15} />
-        Move to top
-      </button>
-      <button
-        type="button"
-        role="menuitem"
-        className={ITEM}
-        disabled={isLast}
-        onClick={() => run(() => onMoveBottom(todo), true)}
-      >
-        <ArrowDownIcon width={15} height={15} />
-        Move to bottom
-      </button>
+          <p className={HEADING}>{lt('Order in column')}</p>
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM}
+            disabled={isFirst}
+            onClick={() => run(() => onMoveTop(todo), true)}
+          >
+            <ArrowUpIcon width={15} height={15} />
+            {lt('Move to top')}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={ITEM}
+            disabled={isLast}
+            onClick={() => run(() => onMoveBottom(todo), true)}
+          >
+            <ArrowDownIcon width={15} height={15} />
+            {lt('Move to bottom')}
+          </button>
+        </>
+      ) : null}
     </div>
   ) : null;
 
@@ -191,7 +211,7 @@ export function SprintBoardCardMenu({
           event.stopPropagation();
           setOpen((value) => !value);
         }}
-        aria-label={`Actions for ${todo.key}`}
+        aria-label={lt('Actions for {key}', { key: todo.key })}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={`board-menu-${todo.id}`}

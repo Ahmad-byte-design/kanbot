@@ -1,24 +1,24 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useAuthSession, useLogout } from '../../auth';
 import { PROJECT_ROUTES } from '../constants/projects.constants';
-import { accountInitials } from '../lib/project-tone';
+import { canManageProject, isSharedProject } from '../lib/project-access';
 import { projectIcon } from '../lib/status-meta';
 import type { ProjectListItem } from '../types/projects.types';
 import {
   BacklogIcon,
   BoardIcon,
+  CalendarIcon,
   CloseIcon,
-  LogoutIcon,
+  MembersIcon,
   MenuIcon,
   PanelLeftCloseIcon,
   PanelLeftOpenIcon,
+  SettingsIcon,
   SprintIcon,
   StatusIcon,
 } from '../../../assets/icons';
+import { AccountMenu } from '../../../components/account-menu';
 import { AssistantHost } from '../../ai/components/assistant-host';
-import { ThemeToggle } from '../../theme';
-import { LocaleSwitcher } from '../../../components/locale-switcher';
 import { useTranslation } from '../../../i18n';
 import { ProjectSwitcher } from './project-switcher';
 import { ProjectMark } from './project-mark';
@@ -26,10 +26,19 @@ import { ProjectStatusesProvider } from '../context/project-statuses-context';
 import { PageTransition } from '../../../components/motion/page-transition';
 import { useBackgroundUrl } from '../hooks/use-backgrounds';
 import { projectBackground } from '../lib/status-meta';
+import { PresenceProvider, usePresenceSurface } from '../../presence';
 
 interface ProjectShellProps {
   project: ProjectListItem;
+  /** The collaborative surface declared by the current page. */
+  surfaceId?: string;
   children: ReactNode;
+}
+
+/** Declares the page surface from inside the presence provider. */
+function PresenceSurfaceTracker({ surfaceId }: { surfaceId: string }) {
+  usePresenceSurface(surfaceId);
+  return null;
 }
 
 const SIDEBAR_STORAGE_KEY = 'kanbot-sidebar-collapsed';
@@ -65,7 +74,7 @@ function SidebarLink({ to, icon, label, collapsed, onNavigate }: SidebarLinkProp
         [
           NAV_ITEM,
           'shrink-0',
-          collapsed ? 'justify-center px-0 py-2' : 'px-2.5 py-1.5',
+          collapsed ? 'justify-center px-2 py-2' : 'px-2.5 py-1.5',
           isActive
             ? 'bg-sidebar-active font-medium text-sidebar-foreground'
             : 'text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground',
@@ -78,14 +87,29 @@ function SidebarLink({ to, icon, label, collapsed, onNavigate }: SidebarLinkProp
   );
 }
 
+/** Divides the workspace links from the project settings links. */
+function SidebarSectionLabel({ label, collapsed }: { label: string; collapsed: boolean }) {
+  if (collapsed) {
+    return (
+      <div
+        aria-hidden="true"
+        className="mx-auto my-1.5 hidden h-px w-6 bg-sidebar-border lg:block"
+      />
+    );
+  }
+  return (
+    <p className="px-2.5 pt-3 pb-1 text-[10px] font-semibold tracking-[0.12em] text-sidebar-muted uppercase">
+      {label}
+    </p>
+  );
+}
+
 /**
  * The persistent workspace frame: a collapsible rail with the project switcher,
  * navigation, theme/language controls and the page content. The current project
  * always comes from the URL, never from component state.
  */
-export function ProjectShell({ project, children }: ProjectShellProps) {
-  const { user } = useAuthSession();
-  const logout = useLogout();
+export function ProjectShell({ project, surfaceId = 'project', children }: ProjectShellProps) {
   const { t, isRtl } = useTranslation();
   const location = useLocation();
   const background = useBackgroundUrl(projectBackground(project));
@@ -125,11 +149,14 @@ export function ProjectShell({ project, children }: ProjectShellProps) {
       aria-label={t('nav.projectNavigation')}
       className={[
         'bg-sidebar text-sidebar-foreground',
-        'fixed inset-y-0 start-0 z-50 flex w-64 flex-col transition-transform duration-200 ease-out',
+        'fixed inset-y-0 start-0 z-50 flex flex-col transition-transform duration-200 ease-out',
         mobileOpen ? 'translate-x-0' : isRtl ? 'translate-x-full' : '-translate-x-full',
-        'lg:static lg:z-auto lg:h-svh lg:w-auto lg:translate-x-0 lg:transition-none',
+        // Desktop: stay fixed in place while the page content scrolls.
+        'lg:z-30 lg:h-svh lg:translate-x-0 lg:transition-none',
+        collapsed ? 'w-64 lg:w-16' : 'w-64 lg:w-[236px]',
       ].join(' ')}
     >
+      {/* logo */}
       <div
         className={[
           'flex items-center gap-2 px-3 pt-3 pb-2',
@@ -172,9 +199,10 @@ export function ProjectShell({ project, children }: ProjectShellProps) {
             <CloseIcon width={16} height={16} />
           </button>
         </div>
+
       </div>
 
-      <div className={collapsed ? 'px-2' : 'px-2 lg:px-2.5'}>
+      <div className={collapsed ? 'px-2' : 'px-2 lg:px-2.5 '}>
         {collapsed ? (
           <Link
             to={PROJECT_ROUTES.backlog(project.id)}
@@ -197,7 +225,7 @@ export function ProjectShell({ project, children }: ProjectShellProps) {
       <nav
         aria-label={t('nav.projectNavigation')}
         className={[
-          'flex gap-1 overflow-x-auto px-2 pt-3 pb-2 lg:flex-1 lg:flex-col lg:overflow-visible',
+          'flex gap-1 overflow-x-auto px-2 pt-3 pb-2 lg:flex-1 flex-col lg:overflow-visible',
           collapsed ? 'lg:items-center lg:px-2' : 'lg:px-2',
         ].join(' ')}
       >
@@ -220,130 +248,116 @@ export function ProjectShell({ project, children }: ProjectShellProps) {
           collapsed={collapsed}
         />
         <SidebarLink
+          to={PROJECT_ROUTES.timeline(project.id)}
+          icon={<CalendarIcon width={16} height={16} />}
+          label={t('nav.timeline')}
+          collapsed={collapsed}
+        />
+        <SidebarSectionLabel label={t('nav.settings')} collapsed={collapsed} />
+        <SidebarLink
+          to={PROJECT_ROUTES.settings(project.id)}
+          icon={<SettingsIcon width={16} height={16} />}
+          label={t('nav.projectSettings')}
+          collapsed={collapsed}
+        />
+        <SidebarLink
           to={PROJECT_ROUTES.statuses(project.id)}
           icon={<StatusIcon width={16} height={16} />}
           label={t('nav.statuses')}
           collapsed={collapsed}
         />
+        <SidebarLink
+          to={PROJECT_ROUTES.members(project.id)}
+          icon={<MembersIcon width={16} height={16} />}
+          label={t('nav.members')}
+          collapsed={collapsed}
+        />
       </nav>
 
       <div className="mt-2 border-t border-sidebar-border p-2">
-        <div
-          className={[
-            'flex items-center gap-1',
-            collapsed ? 'flex-col lg:items-center' : 'justify-between',
-          ].join(' ')}
-        >
-          <ThemeToggle
-            compact
-            className="text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
-          />
-          <LocaleSwitcher
-            compact
-            className="text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
-          />
-          <button
-            type="button"
-            onClick={logout}
-            aria-label={t('shell.signOut')}
-            title={t('shell.signOut')}
-            className="grid size-8 shrink-0 place-items-center rounded-md text-sidebar-muted outline-none transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-white/40"
-          >
-            <LogoutIcon width={16} height={16} />
-          </button>
-        </div>
-
-        {collapsed ? null : (
-          <div className="mt-2 flex items-center gap-2 rounded-lg px-1 py-1">
-            <span
-              aria-hidden="true"
-              className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-[10px] font-semibold text-sidebar-foreground"
-            >
-              {accountInitials(user?.name, user?.email)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-sidebar-foreground">
-                {user?.name ?? t('shell.signedIn')}
-              </p>
-              <p className="truncate text-[10px] text-sidebar-muted">{user?.email}</p>
-            </div>
+        {collapsed ? (
+          <div className="flex justify-start lg:justify-center">
+            <AccountMenu compact tone="sidebar" direction="up" align="start" />
           </div>
+        ) : (
+          <AccountMenu tone="sidebar" direction="up" align="start" />
         )}
       </div>
     </aside>
   );
 
+  const frame = (
+    <div className="min-h-svh bg-background">
+      {/* Mobile app bar: the rail becomes a drawer behind the menu button. */}
+      <div className="flex items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2 text-sidebar-foreground lg:hidden">
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label={t('shell.openMenu')}
+          title={t('shell.openMenu')}
+          className="grid size-8 place-items-center rounded-md text-sidebar-muted outline-none transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          <MenuIcon width={18} height={18} />
+        </button>
+        <Link to={PROJECT_ROUTES.list} className="inline-flex items-center gap-2">
+          <img src="/kanbot-icon.svg" alt="" className="size-6 rounded-md shadow" />
+          <span className="font-display text-sm font-semibold">Kanbot</span>
+        </Link>
+        <div className="flex items-center gap-1">
+          <AccountMenu compact tone="sidebar" />
+        </div>
+      </div>
+
+      {mobileOpen ? (
+        <button
+          type="button"
+          aria-label={t('shell.closeMenu')}
+          onClick={() => setMobileOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
+        />
+      ) : null}
+
+      <div
+        className={
+          // The rail is fixed on desktop, so the content only needs matching
+          // inline-start padding instead of a grid column.
+          collapsed ? 'lg:ps-16' : 'lg:ps-[236px]'
+        }
+      >
+        {aside}
+
+        {/* The project cover fills the whole workspace viewport, not just the toolbar. */}
+        <div className="relative min-h-svh min-w-0 bg-background">
+          {background ? (
+            <>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat lg:bg-fixed"
+                style={{ backgroundImage: `url(${background})` }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/55 via-background/75 to-background/90"
+              />
+            </>
+          ) : null}
+
+          <div className="relative">
+            <PageTransition>{children}</PageTransition>
+          </div>
+        </div>
+      </div>
+
+      <AssistantHost projectId={project.id} canManage={canManageProject(project)} />
+    </div>
+  );
+
   return (
     <ProjectStatusesProvider project={project}>
-      <div className="min-h-svh bg-background">
-        {/* Mobile app bar: the rail becomes a drawer behind the menu button. */}
-        <div className="flex items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2 text-sidebar-foreground lg:hidden">
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label={t('shell.openMenu')}
-            title={t('shell.openMenu')}
-            className="grid size-8 place-items-center rounded-md text-sidebar-muted outline-none transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-white/40"
-          >
-            <MenuIcon width={18} height={18} />
-          </button>
-          <Link to={PROJECT_ROUTES.list} className="inline-flex items-center gap-2">
-            <img src="/kanbot-icon.svg" alt="" className="size-6 rounded-md shadow" />
-            <span className="font-display text-sm font-semibold">Kanbot</span>
-          </Link>
-          <div className="flex items-center gap-1">
-            <ThemeToggle
-              compact
-              className="text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
-            />
-            <LocaleSwitcher
-              compact
-              className="text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-foreground"
-            />
-          </div>
-        </div>
-
-        {mobileOpen ? (
-          <button
-            type="button"
-            aria-label={t('shell.closeMenu')}
-            onClick={() => setMobileOpen(false)}
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] lg:hidden"
-          />
-        ) : null}
-
-        <div
-          className={[
-            'lg:grid',
-            collapsed ? 'lg:grid-cols-[64px_minmax(0,1fr)]' : 'lg:grid-cols-[236px_minmax(0,1fr)]',
-          ].join(' ')}
-        >
-          {aside}
-
-          {/* The project cover fills the whole workspace viewport, not just the toolbar. */}
-          <div className="relative min-h-svh min-w-0 bg-background">
-            {background ? (
-              <>
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat lg:bg-fixed"
-                  style={{ backgroundImage: `url(${background})` }}
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-b from-background/55 via-background/75 to-background/90"
-                />
-              </>
-            ) : null}
-
-            <div className="relative">
-              <PageTransition>{children}</PageTransition>
-            </div>
-          </div>
-        </div>
-
-        <AssistantHost projectId={project.id} />
-      </div>
+      <PresenceProvider projectId={project.id} enabled={isSharedProject(project)}>
+        <PresenceSurfaceTracker surfaceId={surfaceId} />
+        {frame}
+      </PresenceProvider>
     </ProjectStatusesProvider>
   );
 }

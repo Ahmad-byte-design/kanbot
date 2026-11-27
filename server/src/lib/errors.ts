@@ -14,6 +14,8 @@ export class AppError extends Error {
 }
 
 export const notFound = (what: string) => new AppError(404, 'NOT_FOUND', `${what} not found`);
+export const forbidden = (message = 'You do not have permission to do that.') =>
+  new AppError(403, 'FORBIDDEN', message);
 export const conflict = (message: string) => new AppError(409, 'CONFLICT', message);
 export const badRequest = (message: string, path?: string) =>
   new AppError(400, 'VALIDATION_ERROR', message, path ? [{ path, message }] : undefined);

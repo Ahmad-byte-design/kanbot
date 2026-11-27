@@ -548,9 +548,6 @@ describe('AI assistant flow', () => {
       'A profile page with avatar upload',
     );
 
-    const count = within(dialog).getByLabelText(AI_MESSAGES.countLabel);
-    await user.clear(count);
-    await user.type(count, '2');
     await user.click(within(dialog).getByRole('button', { name: AI_MESSAGES.generate }));
 
     expect(await within(dialog).findByText(AI_MESSAGES.draftsTitle)).toBeInTheDocument();

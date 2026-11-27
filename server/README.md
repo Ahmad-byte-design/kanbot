@@ -5,7 +5,7 @@ Express 5 + TypeScript. JSON-file database. JWT auth. AI assistant through any O
 ```bash
 npm install
 cp .env.example .env
-npm run seed     # reset DB: demo@kanbot.dev / password123 (2 projects, 3 sprints, 24 todos)
+npm run seed     # reset DB: two accounts (demo@ / maya@, password123), 2 shared projects, 5 sprints, 31 todos
 npm run dev      # http://localhost:4000/api (auto-reload)
 npm run smoke    # end-to-end test of every endpoint on a temp DB
 npm run typecheck

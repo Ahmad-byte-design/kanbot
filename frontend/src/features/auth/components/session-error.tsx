@@ -1,3 +1,4 @@
+import { lt } from '../../../i18n';
 interface SessionErrorProps {
   message: string;
   onRetry: () => void;
@@ -10,7 +11,7 @@ export function SessionError({ message, onRetry, onSignOut }: SessionErrorProps)
       <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 text-center shadow-sm">
         <img src="/kanbot-icon.svg" alt="" className="mx-auto size-12 rounded-2xl shadow-lg shadow-primary/20" />
         <h1 className="mt-4 font-display text-xl font-semibold tracking-tight text-foreground">
-          We couldn&apos;t reach your workspace
+          {lt("We couldn't reach your workspace")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{message}</p>
         <div className="mt-6 flex flex-col gap-2">
@@ -19,14 +20,14 @@ export function SessionError({ message, onRetry, onSignOut }: SessionErrorProps)
             className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             onClick={onRetry}
           >
-            Try again
+            {lt('Try again')}
           </button>
           <button
             type="button"
             className="inline-flex h-10 items-center justify-center rounded-md px-4 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             onClick={onSignOut}
           >
-            Sign out instead
+            {lt('Sign out instead')}
           </button>
         </div>
       </div>

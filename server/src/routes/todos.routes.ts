@@ -10,6 +10,8 @@ import {
   assertOpenSprint,
   byOrder,
   defaultStatusId,
+  getOwnedProject,
+  getOwnedTodo,
   getProject,
   getTodo,
   hasStatus,
@@ -22,7 +24,8 @@ import {
   toTodo,
 } from '../services/board.service.js';
 import { badRequest } from '../lib/errors.js';
-import type { BulkCreateTodosResponse, TodoListResponse } from '../types/api.js';
+import { analyzeTodo } from '../services/resources.service.js';
+import type { BulkCreateTodosResponse, TodoAnalysisResponse, TodoListResponse, TodoSubtaskInput } from '../types/api.js';
 import { createTodoSchema, priority, status, todoType, updateTodoSchema } from './schemas.js';
 
 /** Mounted at /api. */
@@ -51,6 +54,7 @@ function buildTodo(project: ProjectRecord, input: CreateInput): TodoRecord {
     priority: input.priority,
     storyPoints: input.storyPoints,
     labels: input.labels,
+    subtasks: toSubtaskRecords(input.subtasks),
     dueDate: input.dueDate,
     order: 0,
     createdAt: now(),
@@ -60,6 +64,18 @@ function buildTodo(project: ProjectRecord, input: CreateInput): TodoRecord {
   applyStatus(todo, statusId);
   todo.order = nextOrder(todo);
   return todo;
+}
+
+/** Adds stable ids to client-sent checklist items, reusing ids by position. */
+function toSubtaskRecords(
+  inputs: TodoSubtaskInput[],
+  existing: TodoRecord['subtasks'] = [],
+): TodoRecord['subtasks'] {
+  return inputs.map((input, index) => ({
+    id: existing[index]?.id ?? randomUUID(),
+    title: input.title,
+    done: input.done ?? false,
+  }));
 }
 
 const listQuery = z.object({
@@ -95,7 +111,7 @@ todosRouter.get('/projects/:projectId/todos', (req, res) => {
 });
 
 todosRouter.post('/projects/:projectId/todos', (req, res) => {
-  const project = getProject(currentUser(req).id, req.params.projectId);
+  const project = getOwnedProject(currentUser(req).id, req.params.projectId);
   const body = parse(createTodoSchema, req.body);
   assertOpenSprint(project.id, body.sprintId);
   assertKnownStatus(project, body.status);
@@ -109,7 +125,7 @@ todosRouter.post('/projects/:projectId/todos', (req, res) => {
 });
 
 todosRouter.post('/projects/:projectId/todos/bulk', (req, res) => {
-  const project = getProject(currentUser(req).id, req.params.projectId);
+  const project = getOwnedProject(currentUser(req).id, req.params.projectId);
   const body = parse(z.object({ todos: z.array(createTodoSchema).min(1).max(50) }), req.body);
   body.todos.forEach((t, i) => {
     assertOpenSprint(project.id, t.sprintId, `todos.${i}.sprintId`);
@@ -132,9 +148,45 @@ todosRouter.get('/todos/:todoId', (req, res) => {
   res.json({ todo: toTodo(todo) });
 });
 
-todosRouter.patch('/todos/:todoId', (req, res) => {
+/**
+ * GET /todos/:todoId/analysis — articles, docs and repos about the todo's topic.
+ * Read-only and deterministic: safe to cache and to call in mock mode.
+ */
+todosRouter.get('/todos/:todoId/analysis', (req, res) => {
+  const { todo } = getTodo(currentUser(req).id, req.params.todoId);
+  const sprint = todo.sprintId
+    ? db.data.sprints.find((candidate) => candidate.id === todo.sprintId)
+    : undefined;
+  res.set('Cache-Control', 'private, max-age=300');
+  res.json(analyzeTodo(todo, sprint?.goal) satisfies TodoAnalysisResponse);
+});
+
+/**
+ * PATCH /todos/:todoId/status — the only write a Group Member may perform.
+ * The body is strict: any field other than `status` is rejected.
+ */
+todosRouter.patch('/todos/:todoId/status', (req, res) => {
   const { todo, project } = getTodo(currentUser(req).id, req.params.todoId);
-  const { sprintId, status: newStatus, ...fields } = parse(updateTodoSchema, req.body);
+  const { status: newStatus } = parse(z.strictObject({ status }), req.body);
+  assertKnownStatus(project, newStatus);
+  if (newStatus !== todo.status) {
+    assertMovable(todo);
+    db.write(() => {
+      if (todo.sprintId === null) {
+        applyStatus(todo, newStatus); // backlog todos are not in a board column list
+      } else {
+        moveTodo(todo, { sprintId: todo.sprintId, status: newStatus, position: Number.MAX_SAFE_INTEGER });
+      }
+      todo.updatedAt = now();
+      project.updatedAt = now();
+    });
+  }
+  res.json({ todo: toTodo(todo) });
+});
+
+todosRouter.patch('/todos/:todoId', (req, res) => {
+  const { todo, project } = getOwnedTodo(currentUser(req).id, req.params.todoId);
+  const { sprintId, status: newStatus, subtasks, ...fields } = parse(updateTodoSchema, req.body);
   const sprintChanges = sprintId !== undefined && sprintId !== todo.sprintId;
   if (sprintChanges || (newStatus && newStatus !== todo.status)) assertMovable(todo);
   if (sprintChanges) assertOpenSprint(project.id, sprintId);
@@ -142,6 +194,7 @@ todosRouter.patch('/todos/:todoId', (req, res) => {
 
   db.write(() => {
     Object.assign(todo, fields, { updatedAt: now() });
+    if (subtasks) todo.subtasks = toSubtaskRecords(subtasks, todo.subtasks);
     const targetSprint = sprintId === undefined ? todo.sprintId : sprintId;
     const targetStatus = newStatus ?? todo.status;
     const listChanges = targetSprint !== todo.sprintId || (targetSprint !== null && targetStatus !== todo.status);
@@ -157,7 +210,7 @@ todosRouter.patch('/todos/:todoId', (req, res) => {
 });
 
 todosRouter.post('/todos/:todoId/move', (req, res) => {
-  const { todo, project } = getTodo(currentUser(req).id, req.params.todoId);
+  const { todo, project } = getOwnedTodo(currentUser(req).id, req.params.todoId);
   const body = parse(
     z.object({
       sprintId: z.string().nullable().optional(),
@@ -178,7 +231,7 @@ todosRouter.post('/todos/:todoId/move', (req, res) => {
 });
 
 todosRouter.delete('/todos/:todoId', (req, res) => {
-  const { todo } = getTodo(currentUser(req).id, req.params.todoId);
+  const { todo } = getOwnedTodo(currentUser(req).id, req.params.todoId);
   db.write((d) => {
     d.todos = d.todos.filter((t) => t.id !== todo.id);
     renumber(listOf(todo));

@@ -1,6 +1,6 @@
 import { MoonIcon, SunIcon } from '../../../assets/icons';
 import { useTranslation } from '../../../i18n';
-import { useThemeStore } from '../store/theme.store';
+import { useThemeAnimation } from '../hooks/use-theme-animation';
 
 interface ThemeToggleProps {
   /** Compact icon-only button, used in dense toolbars. */
@@ -8,17 +8,21 @@ interface ThemeToggleProps {
   className?: string;
 }
 
-/** Switches between the light and dark token sets, persisted in localStorage. */
+/**
+ * Switches between the light and dark token sets with the custom GIF reveal,
+ * persisted in localStorage by the theme store.
+ */
 export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
-  const { theme, toggleTheme } = useThemeStore();
+  const { ref, isDarkMode, toggleSwitchTheme } = useThemeAnimation();
   const { t } = useTranslation();
-  const next = theme === 'dark' ? t('theme.toLight') : t('theme.toDark');
-  const label = theme === 'dark' ? t('theme.light') : t('theme.dark');
+  const next = isDarkMode ? t('theme.toLight') : t('theme.toDark');
+  const label = isDarkMode ? t('theme.light') : t('theme.dark');
 
   return (
     <button
+      ref={ref}
       type="button"
-      onClick={toggleTheme}
+      onClick={() => void toggleSwitchTheme()}
       aria-label={next}
       title={next}
       className={[
@@ -27,7 +31,7 @@ export function ThemeToggle({ compact = false, className }: ThemeToggleProps) {
         className ?? 'text-muted-foreground hover:bg-accent hover:text-foreground',
       ].join(' ')}
     >
-      {theme === 'dark' ? <SunIcon width={16} height={16} /> : <MoonIcon width={16} height={16} />}
+      {isDarkMode ? <SunIcon width={16} height={16} /> : <MoonIcon width={16} height={16} />}
       {compact ? null : <span>{label}</span>}
     </button>
   );
