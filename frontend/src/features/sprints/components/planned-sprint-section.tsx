@@ -217,7 +217,7 @@ export function PlannedSprintSection({
             </div>
           ) : orderedTodos.length === 0 ? (
             <p className="px-4 py-5 text-center text-xs text-muted-foreground">
-              {SPRINT_MESSAGES.sprintEmptyTodos} — {SPRINT_MESSAGES.sprintEmptyTodosHint}
+              {SPRINT_MESSAGES.sprintEmptyTodos}: {SPRINT_MESSAGES.sprintEmptyTodosHint}
             </p>
           ) : (
             <ul aria-label={`${sprint.name} todos`} className="divide-y divide-border">

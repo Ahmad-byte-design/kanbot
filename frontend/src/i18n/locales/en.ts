@@ -52,48 +52,41 @@ export const en = {
   'mcp.eyebrow': 'Model Context Protocol',
   'mcp.title': 'Connect Kanbot to Claude',
   'mcp.description':
-    'Kanbot includes an MCP server. Connect it once and Claude can read and update your projects and todos for you.',
+    'Kanbot includes an MCP server. Connect your account and Claude can read and update only the projects and todos that account can access.',
   'mcp.badgeTools': '10 tools',
-  'mcp.badgeTransports': '2 transports',
-  'mcp.requirementsTitle': 'Before you start',
-  'mcp.requirementNode': 'Node.js 20 or newer installed on the same machine.',
-  'mcp.requirementRepo': 'A local checkout of the Kanbot repository.',
-  'mcp.requirementAccount': 'The email of the Kanbot account Claude should act as.',
-  'mcp.buildTitle': 'Build the server',
-  'mcp.buildDescription':
-    'Install dependencies and compile the MCP entry points once. Rebuild after changing MCP source.',
-  'mcp.buildStep1': 'Open a terminal in the repository.',
-  'mcp.buildStep2': 'Install the dependencies and build the server:',
-  'mcp.desktopTitle': 'Claude Desktop (stdio)',
+  'mcp.badgeTransports': '2 ways to connect',
+  'mcp.requirementsTitle': 'What you need',
+  'mcp.requirementNode': 'Node.js 20 or newer for Claude Desktop.',
+  'mcp.requirementDeployment': 'A deployed Kanbot backend for Claude Web.',
+  'mcp.requirementAccount': 'Your Kanbot JWT for Claude Web. Claude acts as the user in that token.',
+  'mcp.desktopTitle': 'Claude Desktop',
   'mcp.desktopDescription':
-    'Runs beside Claude on the same machine. No network port and no API key are needed.',
-  'mcp.desktopStep1': 'Open the Claude Desktop configuration file:',
-  'mcp.desktopStep2':
-    'Add the "kanbot" server under "mcpServers" and set your absolute paths and account email:',
+    'Runs on your computer. Add a local MCP server and set the Kanbot account email in its config.',
+  'mcp.desktopStep1': 'Open the Claude Desktop config file:',
+  'mcp.desktopStep2': 'Add this server under "mcpServers" and use absolute paths:',
   'mcp.desktopNote':
-    'Use the absolute path to node (run `which node`). Keep any existing servers in the file.',
-  'mcp.desktopStep3': 'Quit Claude Desktop completely, then open it again.',
+    'Replace `you@example.com` with the account email and `/absolute/path/to/Kanbot` with your checkout. Run `which node` for the node path. Keep any other servers already in the file.',
+  'mcp.desktopStep3': 'Restart Claude Desktop.',
   'mcp.desktopStep4':
-    'Start a new chat, open the tools menu and look for "kanbot" with 10 tools.',
-  'mcp.desktopStep5': 'Test it by asking:',
-  'mcp.desktopPrompt': '“Use Kanbot to list my projects.”',
-  'mcp.remoteTitle': 'Claude Web (Streamable HTTP)',
+    'Start a new chat and open the tools menu. You should see "kanbot" with 10 tools.',
+  'mcp.desktopStep5': 'Try a prompt:',
+  'mcp.desktopPrompt': 'Use Kanbot to list my projects.',
+  'mcp.remoteTitle': 'Claude Web',
   'mcp.remoteDescription':
-    'Use this when Claude runs in the browser. The server stays on your machine and a tunnel exposes it over HTTPS.',
-  'mcp.remoteStep1': 'Add the HTTP settings to server/.env:',
-  'mcp.remoteStep2': 'Generate a long random API key:',
-  'mcp.remoteStep3': 'Start the HTTP MCP server and leave it running:',
-  'mcp.remoteStep4': 'Expose port 3001 with a tunnel:',
-  'mcp.remoteStep5': 'Copy the HTTPS tunnel URL and append /mcp:',
-  'mcp.remoteStep6':
-    'In Claude, open Settings → Connectors → Add custom connector. Name it "Kanbot", paste the URL, choose "No sign in" and add this request header:',
+    'Runs in the browser. Claude sends your Kanbot JWT on each request, so the server uses your account and permissions.',
+  'mcp.remoteStep1': 'Copy your Kanbot access token:',
+  'mcp.remoteStep2': 'Use your deployed MCP endpoint. The path must be `/mcp`:',
+  'mcp.remoteStep3':
+    'In Claude, open Settings → Connectors → Add custom connector. Name it "Kanbot", paste the URL, choose "No sign in", and add these headers:',
+  'mcp.remoteIdentityNote':
+    'Paste the copied value in `Authorization`. Use `X-Kanbot-MCP-Key` only if your backend sets `KANBOT_MCP_API_KEY`.',
   'mcp.remoteNote':
-    'Free ngrok URLs change on every restart. Update the connector whenever the URL changes.',
+    'A 401 usually means the token expired. Sign in to Kanbot again and copy a fresh value.',
   'mcp.headerName': 'Header',
   'mcp.headerValue': 'Value',
   'mcp.toolsTitle': 'What Claude can do',
   'mcp.toolsDescription':
-    'The server exposes ten tools. Writes follow the same ownership rules as the app.',
+    'The server exposes 10 tools. It uses the configured account on Desktop and the JWT account on Web.',
   'mcp.toolsProjects': 'Projects',
   'mcp.toolsProjectsBody': 'List, read, create, update and delete projects.',
   'mcp.toolsTodos': 'Todos',
@@ -101,12 +94,16 @@ export const en = {
     'List, read, create, update and delete todos, including status, priority, labels and sprint assignment.',
   'mcp.verifyTitle': 'Verify the connection',
   'mcp.verifyBody':
-    'In a new chat, ask “Use Kanbot to list my projects.” Seeing your projects means the connection works. Refresh the Kanbot page to see changes Claude makes.',
+    'In a new chat, ask "Use Kanbot to list my projects." You should see only projects available to that account. Refresh Kanbot to see changes Claude makes.',
   'mcp.troubleshootTitle': 'If the server does not appear',
   'mcp.troubleshootBody':
-    'Check that every path in the config is absolute, run the build again, and read the MCP logs under ~/.config/Claude/logs/. Claude Desktop must be fully quit and reopened after each config change.',
+    'A 401 means the JWT expired or the backend uses a different JWT_SECRET than the REST API. A 404 means the URL path is not /mcp. If no projects appear, check the account or DATA_FILE.',
   'mcp.copy': 'Copy',
   'mcp.copied': 'Copied',
+  'mcp.copyToken': 'Copy token',
+  'mcp.tokenMissing': 'Sign in to Kanbot first',
+  'mcp.tokenHint':
+    'The copy button includes the Bearer prefix. Paste the whole value in the Authorization row below. Treat it like a password.',
   'mcp.snippetLabel': 'Code snippet',
 
   'pwa.install': 'Install app',
@@ -142,7 +139,7 @@ export const en = {
   'auth.headlineA': 'Ship the sprint,',
   'auth.headlineB': 'not the spreadsheet.',
   'auth.description':
-    'Plan the work, move the cards and let Kanbot handle the summaries. Everything your personal sprint needs, in one quiet place.',
+    'Plan the work, move the cards and let Kanbot write the summaries. Your sprint stays in one place.',
   'auth.highlight1': 'Backlog, sprint and board in one place',
   'auth.highlight2': 'An AI teammate that drafts and plans with you',
   'auth.highlight3': 'A board that stays out of your way',
@@ -159,7 +156,7 @@ export const en = {
   'landing.headlineA': 'Ship the sprint,',
   'landing.headlineB': 'not the spreadsheet.',
   'landing.description':
-    'Kanbot keeps your backlog, sprints and board in one quiet place, then helps you plan, summarize and move the work forward with an AI teammate that pulls its weight.',
+    'Kanbot keeps your backlog, sprints and board in one place. Its AI teammate helps you plan, summarize and move the work forward.',
   'landing.ctaPrimary': 'Create your workspace',
   'landing.ctaSecondary': 'See how it works',
   'landing.trust1': 'Free to start',
@@ -181,7 +178,7 @@ export const en = {
   'landing.card5': 'Ship the compact header',
   'landing.card6': 'Add the AI summary',
   'landing.featuresEyebrow': 'Everything you need',
-  'landing.featuresTitle': 'One workspace, no busywork',
+  'landing.featuresTitle': 'One workspace for the whole project',
   'landing.featuresDescription': 'The whole loop from idea to done, without a second tool.',
   'landing.feature1Title': 'Backlog → sprint → board',
   'landing.feature1Body': 'Capture the work once, then pull it into the sprint that ships it.',
@@ -198,7 +195,7 @@ export const en = {
     'Add Kanbot to your home screen; pages you opened keep working offline.',
   'landing.howEyebrow': 'How it works',
   'landing.howTitle': 'From a blank page to a shipped sprint',
-  'landing.howDescription': 'Three steps, no ceremony.',
+  'landing.howDescription': 'Three steps to get started.',
   'landing.step1Title': 'Create a project',
   'landing.step1Body': 'Give the work a name and a key. Kanbot opens the backlog.',
   'landing.step2Title': 'Plan a sprint',
@@ -220,7 +217,7 @@ export const en = {
   'landing.aiCardFootnote': 'Drafted by Kanbot · just now',
   'landing.finalTitle': 'Your next sprint is one click away',
   'landing.finalBody':
-    'Start with a project, add the first few todos and let the board do the rest.',
+    'Start with a project and a few todos. The board takes it from there.',
   'landing.finalPrimary': 'Create your account',
   'landing.finalSecondary': 'Sign in',
   'landing.footerTagline': 'A personal sprint board with an AI teammate.',
@@ -249,7 +246,7 @@ export const en = {
   'projectForm.icon': 'Project icon',
   'projectForm.iconHint': 'The glyph shown next to the project name.',
   'projectForm.keyHintCreate':
-    'Optional — 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.',
+    'Optional: 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.',
   'projectForm.keyHintEdit':
     'Changing the key only affects new todos. Existing todos keep the key they were created with.',
 

@@ -4,11 +4,11 @@ import { AccountMenu } from '../../../components/account-menu';
 import { ArrowLeftIcon, ArrowRightIcon, PlugIcon, SparklesIcon } from '../../../assets/icons';
 import { useTranslation } from '../../../i18n';
 import { PROJECT_ROUTES } from '../../projects';
+import { API_BASE_URL } from '../../../services/client';
 import { CodeBlock } from '../components/code-block';
+import { CopyTokenButton } from '../components/copy-token-button';
 
-const BUILD_COMMAND = `cd /absolute/path/to/Kanbot/server
-npm install
-npm run build`;
+const MCP_URL = `${API_BASE_URL.replace(/\/api\/?$/i, '')}/mcp`;
 
 const DESKTOP_CONFIG = `{
   "mcpServers": {
@@ -23,17 +23,6 @@ const DESKTOP_CONFIG = `{
     }
   }
 }`;
-
-const HTTP_ENV = `MCP_HTTP_HOST=127.0.0.1
-MCP_HTTP_PORT=3001
-KANBOT_MCP_API_KEY=replace-with-a-long-random-secret`;
-
-const KEY_COMMAND = 'openssl rand -hex 32';
-
-const HTTP_RUN = `cd /absolute/path/to/Kanbot/server
-npm run mcp:http`;
-
-const TUNNEL_COMMAND = 'ngrok http 3001';
 
 interface StepProps {
   index: number;
@@ -98,9 +87,9 @@ function Badge({ icon, label }: { icon: ReactNode; label: string }) {
 }
 
 /**
- * `/mcp` — a setup guide that walks through connecting the Kanbot MCP server to
- * Claude Desktop (stdio) and Claude Web (Streamable HTTP). The page is read-only
- * documentation; it never talks to the MCP server itself.
+ * `/mcp`: setup guide for Claude Desktop and Claude Web. Desktop uses the
+ * account in its config. Web sends the signed-in user's JWT, so each MCP
+ * session acts as that Kanbot account.
  */
 export function McpPage() {
   const { t } = useTranslation();
@@ -152,7 +141,7 @@ export function McpPage() {
               </li>
               <li className="flex gap-2">
                 <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                {t('mcp.requirementRepo')}
+                {t('mcp.requirementDeployment')}
               </li>
               <li className="flex gap-2">
                 <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
@@ -160,19 +149,6 @@ export function McpPage() {
               </li>
             </ul>
           </section>
-
-          <SetupSection
-            title={t('mcp.buildTitle')}
-            description={t('mcp.buildDescription')}
-            icon={<PlugIcon width={16} height={16} />}
-          >
-            <ol className="flex flex-col gap-3">
-              <Step index={1} title={t('mcp.buildStep1')} />
-              <Step index={2} title={t('mcp.buildStep2')}>
-                <CodeBlock code={BUILD_COMMAND} label={t('mcp.buildTitle')} />
-              </Step>
-            </ol>
-          </SetupSection>
 
           <SetupSection
             title={t('mcp.desktopTitle')}
@@ -207,24 +183,13 @@ export function McpPage() {
           >
             <ol className="flex flex-col gap-3">
               <Step index={1} title={t('mcp.remoteStep1')}>
-                <CodeBlock code={HTTP_ENV} label={t('mcp.remoteStep1')} />
+                <CopyTokenButton />
+                <p>{t('mcp.tokenHint')}</p>
               </Step>
               <Step index={2} title={t('mcp.remoteStep2')}>
-                <CodeBlock code={KEY_COMMAND} label={t('mcp.remoteStep2')} />
+                <CodeBlock code={MCP_URL} label={t('mcp.remoteStep2')} />
               </Step>
               <Step index={3} title={t('mcp.remoteStep3')}>
-                <CodeBlock code={HTTP_RUN} label={t('mcp.remoteStep3')} />
-              </Step>
-              <Step index={4} title={t('mcp.remoteStep4')}>
-                <CodeBlock code={TUNNEL_COMMAND} label={t('mcp.remoteStep4')} />
-              </Step>
-              <Step index={5} title={t('mcp.remoteStep5')}>
-                <CodeBlock
-                  code="https://YOUR-TUNNEL-DOMAIN/mcp"
-                  label={t('mcp.remoteStep5')}
-                />
-              </Step>
-              <Step index={6} title={t('mcp.remoteStep6')}>
                 <div className="overflow-hidden rounded-lg border border-border">
                   <table className="w-full text-start text-[12px]">
                     <thead className="bg-muted/50 text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
@@ -241,15 +206,24 @@ export function McpPage() {
                       <tr className="border-t border-border">
                         <td className="px-3 py-1.5 font-mono text-foreground">Authorization</td>
                         <td className="px-3 py-1.5 font-mono text-foreground">
-                          Bearer YOUR_KANBOT_MCP_API_KEY
+                          Bearer &lt;your token&gt;
+                        </td>
+                      </tr>
+                      <tr className="border-t border-border">
+                        <td className="px-3 py-1.5 font-mono text-foreground">X-Kanbot-MCP-Key</td>
+                        <td className="px-3 py-1.5 font-mono text-foreground">
+                          YOUR_KANBOT_MCP_API_KEY
                         </td>
                       </tr>
                     </tbody>
                   </table>
                 </div>
-                <p>{t('mcp.remoteNote')}</p>
+                <p>{t('mcp.remoteIdentityNote')}</p>
               </Step>
             </ol>
+            <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+              {t('mcp.remoteNote')}
+            </p>
           </SetupSection>
 
           <SetupSection

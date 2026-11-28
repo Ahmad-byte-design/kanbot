@@ -4,7 +4,7 @@
 
 English version: [IMPLEMENTATION-PLAN.en.md](IMPLEMENTATION-PLAN.en.md)
 
-> كيف تبني الواجهة الأمامية لـ Kanbot في **7 أيام**: الإعداد، والبنية المعمارية، و**واجهة برمجة التطبيقات (API) الكاملة للخادم**، وخطة يومًا بيوم.
+> كيف تبني الواجهة الأمامية لـ Kanbot في 7 أيام: الإعداد، والبنية المعمارية، وواجهة برمجة التطبيقات (API) الكاملة للخادم، وخطة يومًا بيوم.
 > اقرأ [المتطلبات](REQUIREMENTS.ar.md) أولًا. معرّفات المتطلبات (AUTH-1، BL-3، AI-2…) تشير إلى تلك الوثيقة.
 
 | | |
@@ -145,7 +145,7 @@ client/src/
 
 ## 4. تصميم واجهة برمجة تطبيقات الخادم (Backend API)
 
-الرابط الأساسي `http://localhost:4000/api`. JSON في الإدخال والإخراج. كل المسارات عدا `health` و`auth/register` و`auth/login` تتطلب `Authorization: Bearer <token>`. لا يستطيع المستخدمون الوصول إلا إلى بياناتهم. معرّفات مستخدم آخر تُرجع **404**، وليس 403 أبدًا.
+الرابط الأساسي `http://localhost:4000/api`. JSON في الإدخال والإخراج. كل المسارات عدا `health` و`auth/register` و`auth/login` تتطلب `Authorization: Bearer <token>`. لا يستطيع المستخدمون الوصول إلا إلى بياناتهم. معرّفات مستخدم آخر تُرجع 404، وليس 403 أبدًا.
 
 ### 4.1 نموذج البيانات
 
@@ -349,21 +349,21 @@ POST /api/projects/:projectId/ai/chat
 
 ## 5. الخطة يومًا بيوم
 
-ينتهي كل يوم **بتطبيق يعمل**. قم بعمل commit مرة واحدة على الأقل يوميًا. اليوم 7 احتياطي وللتحسينات النهائية. لا تبدأ ميزات الذكاء الاصطناعي قبل أن يعمل المسار الأساسي.
+ينتهي كل يوم بتطبيق يعمل. قم بعمل commit مرة واحدة على الأقل يوميًا. اليوم 7 احتياطي وللتحسينات النهائية. لا تبدأ ميزات الذكاء الاصطناعي قبل أن يعمل المسار الأساسي.
 
 ### اليوم 1: الإعداد، واتجاه التصميم، والمصادقة
 - أنشئ `client`، وثبّت الحزم، وانسخ `api.ts`، وجهّز ESLint/Prettier، و`VITE_API_URL`.
-- **اختر مكتبة الواجهة واتجاه التصميم**: الألوان، والخط، ونصف قطر الحواف، والمسافات. دوّن ذلك في الـ README. ابنِ المكوّنات الأساسية التي ستحتاجها (Button، Input، Dialog، EmptyState، Spinner، Toast).
+- اختر مكتبة الواجهة واتجاه التصميم: الألوان، والخط، ونصف قطر الحواف، والمسافات. دوّن ذلك في الـ README. ابنِ المكوّنات الأساسية التي ستحتاجها (Button، Input، Dialog، EmptyState، Spinner، Toast).
 - `api/client.ts` مع `ApiError` ومعالجة 401. `AuthProvider` (التوكن + المستخدم، `login`، `register`، `logout`، واستدعاء `/auth/me` عند بدء التشغيل).
 - الموجّه (Router) مع `ProtectedRoute` / `GuestRoute`، وصفحتا تسجيل الدخول وإنشاء الحساب مع التحقق وأخطاء الخادم.
 - **يكتمل عندما:** تنجح AUTH-1…6. إعادة تحميل الصفحة تُبقيك مسجّلًا للدخول. حذف التوكن من DevTools ثم النقر على أي شيء يعيدك إلى تسجيل الدخول.
 
 **مصادر**
-- [Vite: Getting Started](https://vite.dev/guide/) — إعداد المشروع وخادم التطوير ومتغيّرات البيئة.
-- [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html) — التحقق من التوكن وتخزينه وانتهاء صلاحيته بأمان.
-- [Essential JWT Security Best Practices for Developers (dev.to)](https://dev.to/rahuls24/essential-jwt-security-best-practices-for-developers-7k5) — مقال قصير عن الانتهاء والتوقيع والتخزين.
-- [JWT authentication: Best practices and when to use it (LogRocket)](https://blog.logrocket.com/jwt-authentication-best-practices/) — دليل أطول يشرح المقايضات.
-- [web.dev: Learn Design](https://web.dev/learn/design/) — أساسيات التخطيط والألوان والخطوط لاتجاه التصميم.
+- [Vite: Getting Started](https://vite.dev/guide/): إعداد المشروع وخادم التطوير ومتغيّرات البيئة.
+- [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html): التحقق من التوكن وتخزينه وانتهاء صلاحيته بأمان.
+- [Essential JWT Security Best Practices for Developers (dev.to)](https://dev.to/rahuls24/essential-jwt-security-best-practices-for-developers-7k5): مقال قصير عن الانتهاء والتوقيع والتخزين.
+- [JWT authentication: Best practices and when to use it (LogRocket)](https://blog.logrocket.com/jwt-authentication-best-practices/): دليل أطول يشرح المقايضات.
+- [web.dev: Learn Design](https://web.dev/learn/design/): أساسيات التخطيط والألوان والخطوط لاتجاه التصميم.
 
 ### اليوم 2: هيكل التطبيق والمشاريع
 - `AppShell`: شريط جانبي (الشعار، مبدّل المشاريع، تنقّل Backlog / Board / Sprints، المستخدم + تسجيل الخروج)، وشريط علوي فيه عنوان الصفحة وزر "Ask AI" (يفتح درجًا فارغًا حاليًا).
@@ -371,10 +371,10 @@ POST /api/projects/:projectId/ai/chat
 - **يكتمل عندما:** تنجح PRJ-1…5. التنقّل بين المشاريع يحدّث الرابط والشريط الجانبي.
 
 **مصادر**
-- [React Router: Routing](https://reactrouter.com/start/data/routing) — المسارات المتداخلة ومسارات التخطيط لـ `AppShell`.
-- [TanStack Query: Overview](https://tanstack.com/query/latest/docs/framework/react/overview) — التخزين المؤقت وحالات التحميل/الخطأ لبيانات الخادم.
-- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys) — بنية المفاتيح المستخدمة في §3.4.
-- [shadcn/ui: Sidebar](https://ui.shadcn.com/docs/components/sidebar) — مرجع للشريط الجانبي القابل للطي ومبدّل المشاريع.
+- [React Router: Routing](https://reactrouter.com/start/data/routing): المسارات المتداخلة ومسارات التخطيط لـ `AppShell`.
+- [TanStack Query: Overview](https://tanstack.com/query/latest/docs/framework/react/overview): التخزين المؤقت وحالات التحميل/الخطأ لبيانات الخادم.
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys): بنية المفاتيح المستخدمة في §3.4.
+- [shadcn/ui: Sidebar](https://ui.shadcn.com/docs/components/sidebar): مرجع للشريط الجانبي القابل للطي ومبدّل المشاريع.
 
 ### اليوم 3: قائمة المهام المؤجلة وتفاصيل المهمة
 - قائمة المهام المؤجلة (`?sprintId=backlog`)، والمجاميع في الترويسة، والإنشاء السريع (BL-2)، والحالة الفارغة.
@@ -383,10 +383,10 @@ POST /api/projects/:projectId/ai/chat
 - **يكتمل عندما:** تنجح BL-1…4 وBL-6 مع البيانات التجريبية المُعبّأة (seeded).
 
 **مصادر**
-- [react-hook-form: Get Started](https://react-hook-form.com/get-started) — النماذج وحالة الحقول والتحقق.
-- [Zod: Documentation](https://zod.dev/) — مخططات Zod والتحقق المطابق للأنواع في `todo.schema`.
-- [TanStack Query: Invalidation from Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations) — تحديث قائمة المهام بعد الإنشاء/التعديل/الحذف.
-- [Debouncing in React (Developer Way)](https://www.developerway.com/posts/debouncing-in-react) — بحث مؤجَّل (debounced) دون نتائج قديمة.
+- [react-hook-form: Get Started](https://react-hook-form.com/get-started): النماذج وحالة الحقول والتحقق.
+- [Zod: Documentation](https://zod.dev/): مخططات Zod والتحقق المطابق للأنواع في `todo.schema`.
+- [TanStack Query: Invalidation from Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations): تحديث قائمة المهام بعد الإنشاء/التعديل/الحذف.
+- [Debouncing in React (Developer Way)](https://www.developerway.com/posts/debouncing-in-react): بحث مؤجَّل (debounced) دون نتائج قديمة.
 
 ### اليوم 4: تخطيط السبرنتات والسحب والإفلات
 - أقسام السبرنتات المخطط لها فوق قائمة المهام المؤجلة (SPR-1). نوافذ إنشاء/تعديل/حذف السبرنت (SPR-2).
@@ -395,11 +395,11 @@ POST /api/projects/:projectId/ai/chat
 - **يكتمل عندما:** تستطيع تخطيط سبرنت يدويًا وبدءه. النقل الفاشل (أوقف الخادم) يتراجع مع إشعار.
 
 **مصادر**
-- [dnd-kit: Quickstart](https://dndkit.com/react/quickstart) — الحساسات (sensors) وأساسيات السحب والإفلات.
-- [dnd-kit: Sortable](https://dndkit.com/concepts/sortable) — القوائم القابلة للترتيب و`arrayMove`.
-- [dnd-kit: Multiple Sortable Lists](https://dndkit.com/react/guides/multiple-sortable-lists) — نقل المهام بين قائمة المهام المؤجلة والسبرنتات المخططة.
-- [dnd-kit: Accessibility](https://dndkit.com/guides/accessibility) — السحب بلوحة المفاتيح وإعلانات قارئ الشاشة.
-- [TanStack Query: Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates) — لقطة `onMutate` والتراجع و`onSettled`.
+- [dnd-kit: Quickstart](https://dndkit.com/react/quickstart): الحساسات (sensors) وأساسيات السحب والإفلات.
+- [dnd-kit: Sortable](https://dndkit.com/concepts/sortable): القوائم القابلة للترتيب و`arrayMove`.
+- [dnd-kit: Multiple Sortable Lists](https://dndkit.com/react/guides/multiple-sortable-lists): نقل المهام بين قائمة المهام المؤجلة والسبرنتات المخططة.
+- [dnd-kit: Accessibility](https://dndkit.com/guides/accessibility): السحب بلوحة المفاتيح وإعلانات قارئ الشاشة.
+- [TanStack Query: Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates): لقطة `onMutate` والتراجع و`onSettled`.
 
 ### اليوم 5: اللوحة، وإكمال السبرنت، والسجل
 - صفحة اللوحة (`GET /sprints/:id/todos`): ترويسة فيها الهدف، والتواريخ، والأيام المتبقية، والتقدّم (SPR-4). أعمدة مع السحب والإفلات بين الأعمدة وداخلها (SPR-5).
@@ -408,10 +408,10 @@ POST /api/projects/:projectId/ai/chat
 - **يكتمل عندما:** تعمل دورة السبرنت اليدوية كاملة: تخطيط ← بدء ← نقل البطاقات ← إكمال ← عرض السجل.
 
 **مصادر**
-- [Build a Kanban board with dnd-kit and React (LogRocket)](https://blog.logrocket.com/build-kanban-board-dnd-kit-react/) — الأعمدة والبطاقات والترتيب بين الأعمدة.
-- [How to create a Kanban board using dnd-kit](https://www.chetanverma.com/blog/how-to-create-an-awesome-kanban-board-using-dnd-kit) — شرح ثانٍ باستخدام Tailwind.
-- [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — حبس التركيز والإغلاق بـ Esc وتسمية نافذة إكمال السبرنت.
-- [date-fns: Getting Started](https://date-fns.org/docs/Getting-Started) — حساب الأيام المتبقية وتنسيق التواريخ.
+- [Build a Kanban board with dnd-kit and React (LogRocket)](https://blog.logrocket.com/build-kanban-board-dnd-kit-react/): الأعمدة والبطاقات والترتيب بين الأعمدة.
+- [How to create a Kanban board using dnd-kit](https://www.chetanverma.com/blog/how-to-create-an-awesome-kanban-board-using-dnd-kit): شرح ثانٍ باستخدام Tailwind.
+- [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): حبس التركيز والإغلاق بـ Esc وتسمية نافذة إكمال السبرنت.
+- [date-fns: Getting Started](https://date-fns.org/docs/Getting-Started): حساب الأيام المتبقية وتنسيق التواريخ.
 
 ### اليوم 6: مساعد الذكاء الاصطناعي
 - `GET /ai/status` ← شارة "Mock AI". درج المساعد مع المحادثة (AI-1) يعرض Markdown.
@@ -422,10 +422,10 @@ POST /api/projects/:projectId/ai/chat
 - **يكتمل عندما:** تنجح AI-1…5 في وضع المحاكاة.
 
 **مصادر**
-- [react-markdown](https://github.com/remarkjs/react-markdown) — عرض ردود المساعد مع تعطيل HTML الخام افتراضيًا.
-- [Prompt Engineering Guide](https://www.promptingguide.ai/) — صياغة أوامر التوليد والتخطيط والتلخيص.
-- [OpenRouter: Quickstart](https://openrouter.ai/docs/quickstart) — الحصول على مفتاح و`AI_BASE_URL` متوافق مع OpenAI.
-- [TanStack Query: Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) — حفظ المهام دفعة واحدة وتحديث القوائم المخزّنة.
+- [react-markdown](https://github.com/remarkjs/react-markdown): عرض ردود المساعد مع تعطيل HTML الخام افتراضيًا.
+- [Prompt Engineering Guide](https://www.promptingguide.ai/): صياغة أوامر التوليد والتخطيط والتلخيص.
+- [OpenRouter: Quickstart](https://openrouter.ai/docs/quickstart): الحصول على مفتاح و`AI_BASE_URL` متوافق مع OpenAI.
+- [TanStack Query: Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations): حفظ المهام دفعة واحدة وتحديث القوائم المخزّنة.
 
 ### اليوم 7: التحسينات النهائية والتسليم
 - راجع NFR-1…9: حالات التحميل/الفراغ/الخطأ، ولوحة المفاتيح، والتركيز (focus)، والتجاوب (1024 / 768)، والإشعارات.
@@ -434,11 +434,11 @@ POST /api/projects/:projectId/ai/chat
 - اختياري: التحسينات من المتطلبات §9.
 
 **مصادر**
-- [Core Web Vitals (web.dev)](https://web.dev/articles/vitals) — ما يجب فحصه قبل التسليم.
-- [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/) — قائمة إمكانية الوصول وراء NFR-6.
-- [W3C WAI Tutorials](https://www.w3.org/WAI/tutorials/) — إرشادات عملية للوحة المفاتيح والنماذج والبنية.
-- [Testing Library: About Queries](https://testing-library.com/docs/queries/about/) — الاستعلام بالدور/التسمية لاختبار مسارات لوحة المفاتيح.
-- [Vitest Guide](https://vitest.dev/guide/) — تشغيل مجموعة الاختبارات وتنظيمها.
+- [Core Web Vitals (web.dev)](https://web.dev/articles/vitals): ما يجب فحصه قبل التسليم.
+- [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/): قائمة إمكانية الوصول وراء NFR-6.
+- [W3C WAI Tutorials](https://www.w3.org/WAI/tutorials/): إرشادات عملية للوحة المفاتيح والنماذج والبنية.
+- [Testing Library: About Queries](https://testing-library.com/docs/queries/about/): الاستعلام بالدور/التسمية لاختبار مسارات لوحة المفاتيح.
+- [Vitest Guide](https://vitest.dev/guide/): تشغيل مجموعة الاختبارات وتنظيمها.
 
 ---
 

@@ -61,7 +61,7 @@ export const SPRINT_MESSAGES = {
   get sprintEmptyTodos() { return lt('No todos in this sprint yet'); },
   get sprintEmptyTodosHint() { return lt('Move work in from the backlog to shape this sprint.'); },
   get historyEmptyTitle() { return lt('No sprints yet'); },
-  get historyEmptyDescription() { return lt('Sprints give a project a rhythm. Create one from the backlog, add a few todos and start it when you are ready.'); },
+  get historyEmptyDescription() { return lt('Sprints group work into a fixed window. Create one from the backlog, add a few todos and start it when you are ready.'); },
   get detailBack() { return lt('All sprints'); },
   get detailNotFound() { return lt('Sprint not found'); },
   get boardDone() { return lt('Everything in this sprint is done.'); },

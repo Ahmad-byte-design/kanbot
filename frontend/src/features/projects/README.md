@@ -122,32 +122,32 @@ in an alert above the form.
 
 ## UX decisions
 
-- **Tone per project.** `projectTone(project.id)` hashes the id to one of
+- Tone per project. `projectTone(project.id)` hashes the id to one of
   `indigo`, `teal`, `amber`, `rose`; `.project-tone-*` in `index.css` overrides
   `--tone` / `--tone-soft`. A project keeps the same accent on the list, in the
   switcher, in its monogram and in the workspace header.
-- **A card grid, not a table.** Projects render as responsive cards (one column,
+- A card grid, not a table. Projects render as responsive cards (one column,
   two from `sm`, three from `xl`). Each card carries a tone accent bar, the
   monogram, key, name, two-line description, backlog/todo counters, the active
   sprint and an "Open backlog" cue. The whole card is the backlog link; edit and
   delete sit above that link so they stay independently clickable. Cards lift on
   hover and keep a visible focus ring for keyboard navigation.
-- **Deleting names the project.** The confirmation title includes the project
+- Deleting names the project. The confirmation title includes the project
   name and the copy spells out that every todo and sprint is deleted too.
-- **Editing explains the key.** The edit dialog says changing the key only
+- Editing explains the key. The edit dialog says changing the key only
   affects new todos; existing todos keep the key they were created with.
-- **Creating opens the backlog.** After a successful create the dialog closes and
+- Creating opens the backlog. After a successful create the dialog closes and
   the app navigates to the new project's backlog, as PRJ-2 requires.
-- **Switcher is a menu.** Escape closes it and returns focus to the trigger;
+- Switcher is a menu. Escape closes it and returns focus to the trigger;
   clicking outside closes it; the current project is checked; "All projects" and
   "New project" are available at the bottom so the switcher doubles as quick
   navigation.
-- **Responsive shell.** Below `lg` the dark rail becomes a compact header
+- Responsive shell. Below `lg` the dark rail becomes a compact header
   (brand, "All projects", sign out, switcher, horizontal nav). Above `lg` it is
   a fixed full-height 236 px sidebar (64 px when collapsed), so it stays in
   place while the page scrolls. Board and Sprints are real `NavLink`s,
   and the workspace header carries the **Ask AI** trigger on every page.
-- **The shell is shared.** `ProjectShell` owns the rail, switcher, project
+- The shell is shared. `ProjectShell` owns the rail, switcher, project
   navigation and the mounted AI assistant (`AssistantHost`), so every project
   page renders inside it without duplicating navigation or conversation state.
 

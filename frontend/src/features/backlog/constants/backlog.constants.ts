@@ -25,7 +25,7 @@ export const TODO_MESSAGES = {
   get summaryTitle() { return lt('Shape what comes next'); },
   get summaryDescription() { return lt('Work the board from top to bottom. Estimation and labels can wait until a todo is ready for a sprint.'); },
   get emptyTitle() { return lt('Your backlog is empty'); },
-  get emptyDescription() { return lt('Add the first thing you might work on. A todo needs a title — everything else can wait until you shape it.'); },
+  get emptyDescription() { return lt('Add the first thing you might work on. A todo needs a title; everything else can wait until you shape it.'); },
   get filteredEmptyTitle() { return lt('No todos match these filters'); },
   get filteredEmptyDescription() { return lt('Try a different search, or clear the filters to see the whole backlog.'); },
   get quickCreatePlaceholder() { return lt('Create a todo and press Enter'); },

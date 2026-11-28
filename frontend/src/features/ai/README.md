@@ -45,7 +45,7 @@ close the drawer and open a dialog without stacked focus traps.
   `POST /projects/:id/ai/chat` on every send (the endpoint is stateless), capped
   at the server's 30-message history limit.
 - Replies render as Markdown through a small safe renderer
-  (`components/markdown.tsx`) — no `dangerouslySetInnerHTML`. It supports
+  (`components/markdown.tsx`), without `dangerouslySetInnerHTML`. It supports
   headings, paragraphs, lists, blockquotes, code fences and inline
   bold/italic/code/links.
 - `Enter` sends, `Shift + Enter` inserts a newline. The composer disables while
@@ -60,7 +60,7 @@ close the drawer and open a dialog without stacked focus traps.
 ## Generate todos (AI-2)
 
 1. The user describes a feature. The assistant decides how many drafts the
-   request needs — there is no fixed count.
+   request needs; there is no fixed count.
 2. **Generate** calls `POST /projects/:id/ai/generate-todos`; nothing is saved.
 3. Drafts appear checked by default with an editable title, type, priority and
    story points. Each can be unchecked or removed.
@@ -104,8 +104,8 @@ todo updates the total immediately.
   and skeletons or a **Thinking…** bubble where content is expected.
 - `AiErrorAlert` shows the server's own message and a **Try again** action.
   This covers the two contract errors explicitly:
-  - `502 AI_ERROR` — the provider failed or returned unusable output;
-  - `429 RATE_LIMITED` — too many AI requests.
+  - `502 AI_ERROR`: the provider failed or returned unusable output;
+  - `429 RATE_LIMITED`: too many AI requests.
 - Every surface that can save something carries the disclaimer
   *"AI can make mistakes. Review before saving."*
 - Responses expose their `source` (`mock` or `ai`); the drawer shows a
@@ -131,11 +131,11 @@ instance and inherits the bearer token, `ApiError` normalisation and the global
 
 `lib/ai-cache.ts` centralises the writes:
 
-- **Created todos** invalidate the backlog, the project todo list, and the
+- Created todos invalidate the backlog, the project todo list, and the
   project detail/list counters.
-- **Sprint summaries** are written into `sprintKeys.board(projectId, sprintId)`
+- Sprint summaries are written into `sprintKeys.board(projectId, sprintId)`
   in place, then the sprint list and project caches are invalidated.
-- **Sprint creation** (AI-3) reuses `useCreateSprint`; the dialog additionally
+- Sprint creation (AI-3) reuses `useCreateSprint`; the dialog additionally
   invalidates the backlog because checking todos moved them out of it.
 
 Keys live in `query-keys.ts`:

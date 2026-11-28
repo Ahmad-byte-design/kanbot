@@ -197,8 +197,8 @@ export const extraAr: Record<string, string> = {
   'Work the board from top to bottom. Estimation and labels can wait until a todo is ready for a sprint.':
     'اعمل على اللوحة من الأعلى إلى الأسفل. يمكن تأجيل التقدير والوسوم حتى تصبح المهمة جاهزة لدورة.',
   'Your backlog is empty': 'قائمة مهامك فارغة',
-  'Add the first thing you might work on. A todo needs a title — everything else can wait until you shape it.':
-    'أضف أول شيء قد تعمل عليه. المهمة تحتاج عنوانًا — كل شيء آخر يمكن تأجيله.',
+  'Add the first thing you might work on. A todo needs a title; everything else can wait until you shape it.':
+    'أضف أول شيء قد تعمل عليه. المهمة تحتاج عنوانًا؛ كل شيء آخر يمكن تأجيله.',
   'No todos match these filters': 'لا توجد مهام تطابق هذه الفلاتر',
   'Try a different search, or clear the filters to see the whole backlog.':
     'جرّب بحثًا مختلفًا أو امسح الفلاتر لرؤية كل قائمة المهام.',
@@ -243,8 +243,8 @@ export const extraAr: Record<string, string> = {
   'Improve with AI': 'تحسين بالذكاء الاصطناعي',
   'Analyzes this todo against the project and rewrites the title, description, type, priority and estimate. Nothing is saved until you press Save changes.':
     'يحلل هذه المهمة مقابل المشروع ويعيد كتابة العنوان والوصف والنوع والأولوية والتقدير. لا يُحفظ شيء حتى تضغط حفظ التغييرات.',
-  'Rule-based suggestion applied — not saved yet': 'تم تطبيق اقتراح قائم على القواعد — لم يُحفظ بعد',
-  'AI suggestion applied — not saved yet': 'تم تطبيق اقتراح الذكاء الاصطناعي — لم يُحفظ بعد',
+  'Rule-based suggestion applied; not saved yet': 'تم تطبيق اقتراح قائم على القواعد؛ لم يُحفظ بعد',
+  'AI suggestion applied; not saved yet': 'تم تطبيق اقتراح الذكاء الاصطناعي؛ لم يُحفظ بعد',
   'What needs to happen?': 'ما الذي يجب أن يحدث؟',
   'Context, acceptance notes, links…': 'السياق، ملاحظات القبول، الروابط…',
   'design, auth, quick-win': 'تصميم، مصادقة، إنجاز سريع',
@@ -339,8 +339,8 @@ export const extraAr: Record<string, string> = {
   'No todos in this sprint yet': 'لا توجد مهام في هذه الدورة بعد',
   'Move work in from the backlog to shape this sprint.': 'انقل عملًا من قائمة المهام لتشكيل هذه الدورة.',
   'No sprints yet': 'لا توجد دورات بعد',
-  'Sprints give a project a rhythm. Create one from the backlog, add a few todos and start it when you are ready.':
-    'تمنح الدورات المشروع إيقاعًا. أنشئ واحدة من قائمة المهام وأضف بعض المهام وابدأها عندما تكون جاهزًا.',
+  'Sprints group work into a fixed window. Create one from the backlog, add a few todos and start it when you are ready.':
+    'تجمع الدورات العمل في فترة محددة. أنشئ واحدة من قائمة المهام وأضف بعض المهام وابدأها عندما تكون جاهزًا.',
   'All sprints': 'كل الدورات',
   'Sprint not found': 'الدورة غير موجودة',
   'Everything in this sprint is done.': 'كل شيء في هذه الدورة منجز.',
@@ -402,8 +402,8 @@ export const extraAr: Record<string, string> = {
   'Your first board is one project away': 'لوحتك الأولى على بُعد مشروع واحد',
   'A project keeps the backlog, sprints and todos for one piece of work together. Create one and Kanbot opens its backlog.':
     'يجمع المشروع قائمة المهام والدورات والمهام لعمل واحد. أنشئ مشروعًا ويفتح Kanbot قائمة مهامه.',
-  'Optional — 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.':
-    'اختياري — من 2 إلى 6 أحرف. اتركه فارغًا ليقترح Kanbot واحدًا من الاسم.',
+  'Optional: 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.':
+    'اختياري: من 2 إلى 6 أحرف. اتركه فارغًا ليقترح Kanbot واحدًا من الاسم.',
   'Changing the key only affects new todos. Existing todos keep the key they were created with.':
     'تغيير المفتاح يؤثر على المهام الجديدة فقط. تحتفظ المهام الحالية بمفتاحها الأصلي.',
   'This also deletes every todo and sprint inside it. This cannot be undone.':
@@ -481,8 +481,8 @@ export const extraAr: Record<string, string> = {
   'Write a short report for a sprint.': 'اكتب تقريرًا مختصرًا لدورة.',
   'Create todos with AI': 'إنشاء مهام بالذكاء الاصطناعي',
   'Generate with AI': 'إنشاء مهام بالذكاء الاصطناعي',
-  'Describe a feature. The assistant drafts the todos — nothing is saved until you review them.':
-    'صف ميزة. يصوغ المساعد المهام — لا يُحفظ شيء حتى تراجعها.',
+  'Describe a feature. The assistant drafts the todos; nothing is saved until you review them.':
+    'صف ميزة. يصوغ المساعد المهام؛ لا يُحفظ شيء حتى تراجعها.',
   'Describe a feature': 'صف ميزة',
   'e.g. A profile page with avatar upload, validation and empty states':
     'مثال: صفحة ملف شخصي مع رفع صورة وتحقق وحالات فراغ',
@@ -506,7 +506,7 @@ export const extraAr: Record<string, string> = {
     'لا تناسب أي مهمة في قائمة المهام هذا التعريف. جرّب سعة أكبر أو أضف عملًا إلى القائمة.',
   'Why this plan': 'لماذا هذه الخطة',
   'Selected': 'المحدد',
-  'Over capacity — uncheck a todo or raise the capacity.': 'تجاوزت السعة — ألغِ تحديد مهمة أو زد السعة.',
+  'Over capacity: uncheck a todo or raise the capacity.': 'تجاوزت السعة: ألغِ تحديد مهمة أو زد السعة.',
   'Create sprint with {count} {unit}': 'إنشاء دورة بـ {count} {unit}',
   'Select at least one backlog todo.': 'اختر مهمة واحدة على الأقل من قائمة المهام.',
   'AI summary': 'ملخص الذكاء الاصطناعي',
@@ -550,7 +550,7 @@ export const extraAr: Record<string, string> = {
   'Could not change the status. {error}': 'تعذّر تغيير الحالة. {error}',
   'Could not move the card. {error}': 'تعذّر نقل البطاقة. {error}',
   'Could not refresh the board. {error}': 'تعذّر تحديث اللوحة. {error}',
-  'Leave blank — Kanbot will use {suggestion}.': 'اتركه فارغًا — سيستخدم Kanbot {suggestion}.',
+  'Leave blank: Kanbot will use {suggestion}.': 'اتركه فارغًا؛ سيستخدم Kanbot {suggestion}.',
   'Sprints': 'الدورات',
   'Add a member': 'إضافة عضو',
   'On the board': 'على اللوحة',

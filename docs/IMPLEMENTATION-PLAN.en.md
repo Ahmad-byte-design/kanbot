@@ -1,6 +1,6 @@
-# Kanbot: Implementation Plan (EN)
+# Kanbot: Implementation plan (EN)
 
-> How to build the Kanbot frontend in **7 days**: setup, architecture, the **complete backend API**, and a day-by-day plan.
+> How to build the Kanbot frontend in 7 days: setup, architecture, the complete backend API, and a day-by-day plan.
 > Read the [requirements](REQUIREMENTS.en.md) first. Requirement IDs (AUTH-1, BL-3, AI-2…) refer to that document.
 
 | | |
@@ -141,7 +141,7 @@ Helper: `fieldErrors(err)` maps `details[]` to `{ [field]: message }` so forms c
 
 ## 4. Backend API design
 
-Base URL `http://localhost:4000/api`. JSON in and out. All routes except `health`, `auth/register` and `auth/login` require `Authorization: Bearer <token>`. Users can only access their own data. Another user's ids return **404**, never 403.
+Base URL `http://localhost:4000/api`. JSON in and out. All routes except `health`, `auth/register` and `auth/login` require `Authorization: Bearer <token>`. Users can only access their own data. Another user's ids return 404, never 403.
 
 ### 4.1 Data model
 
@@ -345,21 +345,21 @@ The server has no chat memory: keep the messages in the frontend and send the wh
 
 ## 5. Day-by-day plan
 
-Each day ends with a **working app**. Commit at least once per day. Day 7 is buffer and polish. Don't start AI features before the core flow works.
+Each day ends with a working app. Commit at least once per day. Day 7 is buffer and polish. Don't start AI features before the core flow works.
 
 ### Day 1: Setup, design direction, auth
 - Create `client`, install packages, copy `api.ts`, set up ESLint/Prettier, `VITE_API_URL`.
-- **Pick your UI library and design direction**: colours, font, radius, spacing. Note it in the README. Build the base components you'll need (Button, Input, Dialog, EmptyState, Spinner, Toast).
+- Pick your UI library and design direction: colours, font, radius, spacing. Note it in the README. Build the base components you'll need (Button, Input, Dialog, EmptyState, Spinner, Toast).
 - `api/client.ts` with `ApiError` and 401 handling. `AuthProvider` (token + user, `login`, `register`, `logout`, startup `/auth/me`).
 - Router with `ProtectedRoute` / `GuestRoute`, Login and Register pages with validation and server errors.
 - **Done when:** AUTH-1…6 pass. A reload keeps you logged in. Deleting the token in DevTools and clicking anything sends you to login.
 
 **Resources**
-- [Vite: Getting Started](https://vite.dev/guide/) — project setup, dev server and environment variables.
-- [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html) — validating, storing and expiring tokens safely.
-- [Essential JWT Security Best Practices for Developers (dev.to)](https://dev.to/rahuls24/essential-jwt-security-best-practices-for-developers-7k5) — short article on expiry, signing and storage.
-- [JWT authentication: Best practices and when to use it (LogRocket)](https://blog.logrocket.com/jwt-authentication-best-practices/) — longer guide with the trade-offs.
-- [web.dev: Learn Design](https://web.dev/learn/design/) — layout, colour and typography basics for the design direction.
+- [Vite: Getting Started](https://vite.dev/guide/): project setup, dev server and environment variables.
+- [OWASP JSON Web Token Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html): validating, storing and expiring tokens safely.
+- [Essential JWT Security Best Practices for Developers (dev.to)](https://dev.to/rahuls24/essential-jwt-security-best-practices-for-developers-7k5): short article on expiry, signing and storage.
+- [JWT authentication: Best practices and when to use it (LogRocket)](https://blog.logrocket.com/jwt-authentication-best-practices/): longer guide with the trade-offs.
+- [web.dev: Learn Design](https://web.dev/learn/design/): layout, colour and typography basics for the design direction.
 
 ### Day 2: App shell and projects
 - `AppShell`: sidebar (logo, project switcher, nav Backlog / Board / Sprints, user + logout), top bar with page title and "Ask AI" button (opens an empty drawer for now).
@@ -367,10 +367,10 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - **Done when:** PRJ-1…5 pass. Navigating between projects updates the URL and the sidebar.
 
 **Resources**
-- [React Router: Routing](https://reactrouter.com/start/data/routing) — nested routes and layout routes for `AppShell`.
-- [TanStack Query: Overview](https://tanstack.com/query/latest/docs/framework/react/overview) — caching and loading/error states for server data.
-- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys) — the key structure used in §3.4.
-- [shadcn/ui: Sidebar](https://ui.shadcn.com/docs/components/sidebar) — reference for the collapsible sidebar and project switcher.
+- [React Router: Routing](https://reactrouter.com/start/data/routing): nested routes and layout routes for `AppShell`.
+- [TanStack Query: Overview](https://tanstack.com/query/latest/docs/framework/react/overview): caching and loading/error states for server data.
+- [TanStack Query: Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys): the key structure used in §3.4.
+- [shadcn/ui: Sidebar](https://ui.shadcn.com/docs/components/sidebar): reference for the collapsible sidebar and project switcher.
 
 ### Day 3: Backlog and todo details
 - Backlog list (`?sprintId=backlog`), header totals, quick create (BL-2), empty state.
@@ -379,10 +379,10 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - **Done when:** BL-1…4 and BL-6 pass with the seeded demo data.
 
 **Resources**
-- [react-hook-form: Get Started](https://react-hook-form.com/get-started) — forms, field state and validation.
-- [Zod: Documentation](https://zod.dev/) — schemas and typed validation for `todo.schema`.
-- [TanStack Query: Invalidation from Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations) — refresh the backlog after create/edit/delete.
-- [Debouncing in React (Developer Way)](https://www.developerway.com/posts/debouncing-in-react) — debounced search without stale results.
+- [react-hook-form: Get Started](https://react-hook-form.com/get-started): forms, field state and validation.
+- [Zod: Documentation](https://zod.dev/): schemas and typed validation for `todo.schema`.
+- [TanStack Query: Invalidation from Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/invalidations-from-mutations): refresh the backlog after create/edit/delete.
+- [Debouncing in React (Developer Way)](https://www.developerway.com/posts/debouncing-in-react): debounced search without stale results.
 
 ### Day 4: Sprints planning and drag and drop
 - Planned sprint sections above the backlog (SPR-1). Create/edit/delete sprint dialogs (SPR-2).
@@ -391,11 +391,11 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - **Done when:** you can plan a sprint by hand and start it. A failed move (stop the server) rolls back with a toast.
 
 **Resources**
-- [dnd-kit: Quickstart](https://dndkit.com/react/quickstart) — sensors, draggable and droppable basics.
-- [dnd-kit: Sortable](https://dndkit.com/concepts/sortable) — sortable lists and `arrayMove`.
-- [dnd-kit: Multiple Sortable Lists](https://dndkit.com/react/guides/multiple-sortable-lists) — moving todos between the backlog and planned sprints.
-- [dnd-kit: Accessibility](https://dndkit.com/guides/accessibility) — keyboard drag-and-drop and screen-reader announcements.
-- [TanStack Query: Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates) — `onMutate` snapshot, rollback and `onSettled`.
+- [dnd-kit: Quickstart](https://dndkit.com/react/quickstart): sensors, draggable and droppable basics.
+- [dnd-kit: Sortable](https://dndkit.com/concepts/sortable): sortable lists and `arrayMove`.
+- [dnd-kit: Multiple Sortable Lists](https://dndkit.com/react/guides/multiple-sortable-lists): moving todos between the backlog and planned sprints.
+- [dnd-kit: Accessibility](https://dndkit.com/guides/accessibility): keyboard drag-and-drop and screen-reader announcements.
+- [TanStack Query: Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates): `onMutate` snapshot, rollback and `onSettled`.
 
 ### Day 5: Board, complete sprint, history
 - Board page (`GET /sprints/:id/todos`): header with goal, dates, days left, progress (SPR-4). Columns with drag and drop between and within columns (SPR-5).
@@ -404,10 +404,10 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - **Done when:** the full manual sprint cycle works: plan → start → move cards → complete → see history.
 
 **Resources**
-- [Build a Kanban board with dnd-kit and React (LogRocket)](https://blog.logrocket.com/build-kanban-board-dnd-kit-react/) — columns, cards and cross-column sorting.
-- [How to create a Kanban board using dnd-kit](https://www.chetanverma.com/blog/how-to-create-an-awesome-kanban-board-using-dnd-kit) — second walkthrough with Tailwind.
-- [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) — focus trap, Esc to close and labelling the complete-sprint dialog.
-- [date-fns: Getting Started](https://date-fns.org/docs/Getting-Started) — calculating days left and formatting dates.
+- [Build a Kanban board with dnd-kit and React (LogRocket)](https://blog.logrocket.com/build-kanban-board-dnd-kit-react/): columns, cards and cross-column sorting.
+- [How to create a Kanban board using dnd-kit](https://www.chetanverma.com/blog/how-to-create-an-awesome-kanban-board-using-dnd-kit): second walkthrough with Tailwind.
+- [WAI-ARIA APG: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/): focus trap, Esc to close and labelling the complete-sprint dialog.
+- [date-fns: Getting Started](https://date-fns.org/docs/Getting-Started): calculating days left and formatting dates.
 
 ### Day 6: AI assistant
 - `GET /ai/status` → "Mock AI" badge. Assistant drawer with chat (AI-1) rendering Markdown.
@@ -418,10 +418,10 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - **Done when:** AI-1…5 pass in mock mode.
 
 **Resources**
-- [react-markdown](https://github.com/remarkjs/react-markdown) — render assistant replies; raw HTML is disabled by default.
-- [Prompt Engineering Guide](https://www.promptingguide.ai/) — how to phrase generate/plan/summarise prompts.
-- [OpenRouter: Quickstart](https://openrouter.ai/docs/quickstart) — getting a key and an OpenAI-compatible `AI_BASE_URL`.
-- [TanStack Query: Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations) — save bulk todos and refresh cached lists.
+- [react-markdown](https://github.com/remarkjs/react-markdown): render assistant replies; raw HTML is disabled by default.
+- [Prompt Engineering Guide](https://www.promptingguide.ai/): how to phrase generate/plan/summarise prompts.
+- [OpenRouter: Quickstart](https://openrouter.ai/docs/quickstart): getting a key and an OpenAI-compatible `AI_BASE_URL`.
+- [TanStack Query: Mutations](https://tanstack.com/query/latest/docs/framework/react/guides/mutations): save bulk todos and refresh cached lists.
 
 ### Day 7: Polish and delivery
 - Go through NFR-1…9: loading/empty/error states, keyboard, focus, responsive (1024 / 768), toasts.
@@ -430,11 +430,11 @@ Each day ends with a **working app**. Commit at least once per day. Day 7 is buf
 - Optional: enhancements from requirements §9.
 
 **Resources**
-- [Core Web Vitals (web.dev)](https://web.dev/articles/vitals) — what to check before delivery.
-- [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/) — the accessibility checklist behind NFR-6.
-- [W3C WAI Tutorials](https://www.w3.org/WAI/tutorials/) — practical keyboard, forms and structure guidance.
-- [Testing Library: About Queries](https://testing-library.com/docs/queries/about/) — query by role/label to test keyboard flows.
-- [Vitest Guide](https://vitest.dev/guide/) — run and organise the test suite.
+- [Core Web Vitals (web.dev)](https://web.dev/articles/vitals): what to check before delivery.
+- [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/): the accessibility checklist behind NFR-6.
+- [W3C WAI Tutorials](https://www.w3.org/WAI/tutorials/): practical keyboard, forms and structure guidance.
+- [Testing Library: About Queries](https://testing-library.com/docs/queries/about/): query by role/label to test keyboard flows.
+- [Vitest Guide](https://vitest.dev/guide/): run and organise the test suite.
 
 ---
 

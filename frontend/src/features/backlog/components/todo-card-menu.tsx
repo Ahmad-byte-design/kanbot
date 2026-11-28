@@ -6,6 +6,12 @@ import { useProjectStatuses } from '../../projects/context/project-statuses-cont
 import { STATUS_DOT_CLASS } from '../../projects/lib/status-meta';
 import { sprintOptionLabel } from '../lib/todo-meta';
 import {
+  getTodoMenuPosition,
+  MENU_HEIGHT,
+  MENU_WIDTH,
+  type MenuPosition,
+} from '../lib/todo-menu-position';
+import {
   ArrowDownIcon,
   ArrowUpIcon,
   BookIcon,
@@ -40,16 +46,6 @@ const ITEM =
 
 const HEADING = 'px-2.5 pt-2 pb-1 text-[10px] font-semibold tracking-[0.12em] uppercase text-muted-foreground';
 
-const MENU_WIDTH = 256;
-const MENU_MAX_HEIGHT = 416;
-
-interface MenuPosition {
-  top: number;
-  left: number;
-  width: number;
-  openUp: boolean;
-}
-
 /**
  * The row's action menu. Status is row metadata, and the order actions stay the
  * keyboard-friendly alternative to dragging (BL-5). Rendered in a portal so the
@@ -82,18 +78,12 @@ export function TodoCardMenu({
   useLayoutEffect(() => {
     if (!open || !triggerRef.current) return;
 
-    const rect = triggerRef.current.getBoundingClientRect();
-    const width = Math.min(MENU_WIDTH, window.innerWidth - 16);
-    const left = Math.min(Math.max(8, rect.right - width), window.innerWidth - width - 8);
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const openUp = spaceBelow < 340 && rect.top > spaceBelow;
-
-    setPosition({
-      top: openUp ? rect.top - 6 : rect.bottom + 6,
-      left,
-      width,
-      openUp,
-    });
+    setPosition(
+      getTodoMenuPosition(triggerRef.current.getBoundingClientRect(), {
+        width: window.innerWidth,
+        height: window.innerHeight,
+      }),
+    );
   }, [open]);
 
   useEffect(() => {
@@ -140,13 +130,13 @@ export function TodoCardMenu({
       ref={menuRef}
       id={`todo-menu-${todo.id}`}
       role="menu"
+      data-placement={position?.openUp ? 'top' : 'bottom'}
       aria-label={lt('Actions for {key}', { key: todo.key })}
       style={{
         top: position?.top ?? 0,
         left: position?.left ?? 0,
         width: position?.width ?? MENU_WIDTH,
-        maxHeight: MENU_MAX_HEIGHT,
-        transform: position?.openUp ? 'translateY(-100%)' : undefined,
+        height: position?.height ?? MENU_HEIGHT,
       }}
       className="rise-in fixed z-50 overflow-y-auto rounded-xl border border-border bg-card p-1 shadow-2xl shadow-black/10"
     >

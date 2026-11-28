@@ -31,34 +31,34 @@ memory and are never persisted; emails are never sent.
 
 ## Behaviour
 
-- **Heartbeat** every 15s; the server expires idle sessions after 35s.
-- **Reconnect** with exponential backoff from 1s to a 30s cap (plus jitter),
+- Heartbeat every 15s; the server expires idle sessions after 35s.
+- Reconnect with exponential backoff from 1s to a 30s cap (plus jitter),
   reset on success. `online`/`offline` browser events short-circuit the backoff.
-- **Connection states** `connecting` / `live` / `reconnecting` / `offline`
-  shown as a badge and in the roster.
-- **Full roster** every project collaborator is listed, not just connected
-  sessions: the roster merges `GET /projects/:projectId/members` with live
+- Connection states: `connecting` / `live` / `reconnecting` / `offline` shown
+  as a badge and in the roster.
+- Full roster: every project collaborator is listed, including offline
+  members. The roster merges `GET /projects/:projectId/members` with live
   presence, so offline members show as Offline in a muted colour.
-- **Away** when `document.visibilityState === 'hidden'`.
-- **Cursor throttle** 50ms (~20/s), coalescing the latest position.
-- **Cursor TTL** 5s without movement; a sweep runs every second. Leaving the surface or switching surfaces hides the cursor immediately (`cursor:leave`).
-- **Surface scoping** pages declare `backlog`, `board:<sprintId>`, `sprints` or
+- Away when `document.visibilityState === 'hidden'`.
+- Cursor throttle 50ms (~20/s), coalescing the latest position.
+- Cursor TTL 5s without movement; a sweep runs every second. Leaving the surface or switching surfaces hides the cursor immediately (`cursor:leave`).
+- Surface scoping: pages declare `backlog`, `board:<sprintId>`, `sprints` or
   `sprint:<id>` with `usePresenceSurface`.
-- **Touch** the cursor overlay is hidden on coarse pointers; the roster stays.
-- **Reduced motion** remote cursors jump instead of animating.
-- **Privacy** the cursor layer is `aria-hidden` and `pointer-events-none`; it
+- Touch: the cursor overlay is hidden on coarse pointers; the roster stays.
+- Reduced motion: remote cursors jump instead of animating.
+- Privacy: the cursor layer is `aria-hidden` and `pointer-events-none`; it
   never intercepts clicks, drag-and-drop, scrolling or keyboard input.
 
 ## Files
 
-- `context/presence-provider.tsx` — socket lifecycle, heartbeat, reconnect,
+- `context/presence-provider.tsx`: socket lifecycle, heartbeat, reconnect,
   throttling and state.
-- `context/presence-context.ts` — context plus `usePresence` and
+- `context/presence-context.ts`: context plus `usePresence` and
   `usePresenceSurface`.
-- `components/presence-roster.tsx` — all project collaborators with
+- `components/presence-roster.tsx`: all project collaborators with
   Online/Away/Offline, plus the connection badge.
-- `components/presence-surface.tsx` — normalizes pointer moves to `0..1`.
-- `components/live-cursor-layer.tsx` — remote pointers with name labels.
+- `components/presence-surface.tsx`: normalizes pointer moves to `0..1`.
+- `components/live-cursor-layer.tsx`: remote pointers with name labels.
 
 ## Limitations
 

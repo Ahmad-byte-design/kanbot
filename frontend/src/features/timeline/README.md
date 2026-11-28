@@ -2,7 +2,7 @@
 
 A read-only Gantt view of a project: dated sprints become bars on a shared date
 axis, and todo due dates become markers on their sprint's row. The page is
-frontend-only and adds no API endpoints — it reads the sprint list and project
+frontend-only and adds no API endpoints. It reads the sprint list and project
 todos that the backlog and board already cache.
 
 ## Route

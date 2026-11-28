@@ -16,13 +16,13 @@ import { lt } from '../i18n';
 // ───────────────────────────── Errors ─────────────────────────────
 
 export type ErrorCode =
-  | 'VALIDATION_ERROR' // 400 — body/query failed validation; see `details`
-  | 'UNAUTHORIZED' // 401 — missing/expired token, or wrong email/password on login
-  | 'FORBIDDEN' // 403 — authenticated but not allowed (e.g. a member trying an owner action)
-  | 'NOT_FOUND' // 404 — resource does not exist or belongs to another user
-  | 'CONFLICT' // 409 — e.g. email already used, a sprint is already active
-  | 'RATE_LIMITED' // 429 — too many requests (auth and AI routes)
-  | 'AI_ERROR' // 502 — the AI provider failed or returned something unusable
+  | 'VALIDATION_ERROR' // 400: body/query failed validation; see `details`
+  | 'UNAUTHORIZED' // 401: missing/expired token, or wrong email/password on login
+  | 'FORBIDDEN' // 403: authenticated but not allowed (e.g. a member trying an owner action)
+  | 'NOT_FOUND' // 404: resource does not exist or belongs to another user
+  | 'CONFLICT' // 409: e.g. email already used, a sprint is already active
+  | 'RATE_LIMITED' // 429: too many requests (auth and AI routes)
+  | 'AI_ERROR' // 502: the AI provider failed or returned something unusable
   | 'INTERNAL_ERROR'; // 500
 
 export interface ApiErrorBody {
@@ -109,10 +109,10 @@ export interface CreateGroupRequest {
   description?: string; // ≤ 500 chars
 }
 
-/** PATCH /groups/:groupId — owner only. */
+/** PATCH /groups/:groupId: owner only. */
 export type UpdateGroupRequest = Partial<CreateGroupRequest>;
 
-/** POST /groups/:groupId/members — owner only. Adds an existing user by email. */
+/** POST /groups/:groupId/members: owner only. Adds an existing user by email. */
 export interface AddGroupMemberRequest {
   email: string;
 }
@@ -133,7 +133,7 @@ export interface GroupMemberResponse {
   member: GroupMember;
 }
 
-/** POST /projects/:projectId/members — owner only. Adds an existing user by email. */
+/** POST /projects/:projectId/members: owner only. Adds an existing user by email. */
 export interface AddProjectMemberRequest {
   email: string;
 }
@@ -360,7 +360,7 @@ export interface CreateTodoRequest {
   sprintId?: string | null; // default null (backlog)
 }
 
-/** POST /projects/:projectId/todos/bulk — e.g. saving AI-generated drafts. */
+/** POST /projects/:projectId/todos/bulk: e.g. saving AI-generated drafts. */
 export interface BulkCreateTodosRequest {
   todos: CreateTodoRequest[]; // 1–50 items
 }
@@ -369,11 +369,11 @@ export interface BulkCreateTodosResponse {
   todos: Todo[];
 }
 
-/** PATCH /todos/:id — every field optional. Use the move endpoint to reorder. */
+/** PATCH /todos/:id: every field optional. Use the move endpoint to reorder. */
 export type UpdateTodoRequest = Partial<CreateTodoRequest>;
 
 /**
- * PATCH /todos/:id/status — the only write a Group Member may perform.
+ * PATCH /todos/:id/status: the only write a Group Member may perform.
  * The body is strict: any other field is rejected with a validation error.
  */
 export interface UpdateTodoStatusRequest {
@@ -381,7 +381,7 @@ export interface UpdateTodoStatusRequest {
 }
 
 /**
- * POST /todos/:id/move — drag and drop.
+ * POST /todos/:id/move: drag and drop.
  * Moves a todo to another column and/or sprint/backlog, at `position` in the
  * target list (0 = top). Omitted fields keep their current value.
  */
@@ -420,7 +420,7 @@ export interface TodoResource {
 }
 
 /**
- * GET /todos/:todoId/analysis — learning resources for a todo's topic.
+ * GET /todos/:todoId/analysis: learning resources for a todo's topic.
  * Generated from a curated catalog; no external request is made.
  */
 export interface TodoAnalysisResponse {
@@ -490,13 +490,13 @@ export interface CreateSprintRequest {
 
 export type UpdateSprintRequest = Omit<CreateSprintRequest, 'todoIds'>;
 
-/** POST /sprints/:id/start — only for "planned" sprints, and only one active sprint per project. */
+/** POST /sprints/:id/start: only for "planned" sprints, and only one active sprint per project. */
 export interface StartSprintRequest {
   startDate?: string; // default today
   endDate?: string; // default startDate + 14 days
 }
 
-/** POST /sprints/:id/complete — only for the "active" sprint. */
+/** POST /sprints/:id/complete: only for the "active" sprint. */
 export interface CompleteSprintRequest {
   /** Where unfinished (not "done") todos go: the backlog, or a planned sprint's id. */
   moveUnfinishedTo: 'backlog' | string;
@@ -506,7 +506,7 @@ export interface SprintListResponse {
   sprints: Sprint[]; // active first, then planned (oldest first), then completed (newest first)
 }
 
-/** GET /sprints/:id/todos — the board. Sorted by status column, then `order`. */
+/** GET /sprints/:id/todos: the board. Sorted by status column, then `order`. */
 export interface SprintBoardResponse {
   sprint: Sprint;
   columns: Record<TodoStatus, Todo[]>;
@@ -542,14 +542,14 @@ export interface GenerateTodosResponse {
   source: AiSource;
 }
 
-/** POST /todos/:todoId/ai/improve — a rewritten todo, not saved until the user updates it. */
+/** POST /todos/:todoId/ai/improve: a rewritten todo, not saved until the user updates it. */
 export interface ImproveTodoResponse {
   suggestion: DraftTodo;
   reasoning: string; // short explanation, plain text
   source: AiSource;
 }
 
-/** POST /projects/:projectId/ai/plan-sprint — suggests which backlog todos to pull into the next sprint. */
+/** POST /projects/:projectId/ai/plan-sprint: suggests which backlog todos to pull into the next sprint. */
 export interface PlanSprintRequest {
   capacity: number; // story points the user can do, 1–200
   focus?: string; // optional goal / theme, ≤ 300 chars
@@ -563,13 +563,13 @@ export interface PlanSprintResponse {
   source: AiSource;
 }
 
-/** POST /sprints/:sprintId/ai/summary — works for active and completed sprints. Saves to `sprint.summary`. */
+/** POST /sprints/:sprintId/ai/summary: works for active and completed sprints. Saves to `sprint.summary`. */
 export interface SprintSummaryResponse {
   sprint: Sprint;
   summary: SprintSummary;
 }
 
-/** POST /projects/:projectId/ai/chat — stateless: send the whole conversation every time. */
+/** POST /projects/:projectId/ai/chat: stateless; send the whole conversation every time. */
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string; // ≤ 4000 chars

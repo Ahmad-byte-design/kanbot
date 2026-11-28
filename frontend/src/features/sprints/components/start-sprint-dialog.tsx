@@ -81,7 +81,7 @@ export function StartSprintDialog({ projectId, sprint, onClose }: StartSprintDia
       open
       onClose={pending ? () => {} : onClose}
       title={SPRINT_MESSAGES.startTitle}
-      description={`${sprint.name} — ${SPRINT_MESSAGES.startDescription}`}
+      description={`${sprint.name}: ${SPRINT_MESSAGES.startDescription}`}
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>

@@ -150,7 +150,7 @@ function StatusFormDialog({ projectId, status, onClose }: StatusFormDialogProps)
   );
 }
 
-/** `/projects/:projectId/statuses` — add, rename, recolour, reorder and remove board columns. */
+/** `/projects/:projectId/statuses`: add, rename, recolour, reorder and remove board columns. */
 export function ProjectStatusesPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { t } = useTranslation();

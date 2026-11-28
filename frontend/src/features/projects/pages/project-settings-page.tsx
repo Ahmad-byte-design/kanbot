@@ -14,7 +14,7 @@ import { useProject } from '../hooks/use-project';
 import { canManageProject } from '../lib/project-access';
 import { projectToneClass } from '../lib/project-tone';
 
-/** `/projects/:projectId/settings` — project details and destructive actions. */
+/** `/projects/:projectId/settings`: project details and destructive actions. */
 export function ProjectSettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { t } = useTranslation();

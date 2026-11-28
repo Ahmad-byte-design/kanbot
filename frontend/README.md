@@ -148,7 +148,7 @@ Notes:
   return `404`, and insufficient roles return `403`. The UI hides controls as
   well, but direct requests are rejected by the API.
 
-**Permission matrix**
+Permission matrix
 
 | Action | Project Owner | Project Member |
 |---|---|---|
@@ -334,9 +334,9 @@ Kanbot is installable and works as an app shell offline.
 |---|---|
 | Manifest | `vite.config.ts` → `/manifest.webmanifest`: name, colours, standalone display, `any` orientation, shortcuts and any/maskable icons |
 | Service worker | Workbox `generateSW` precaches the built shell, excludes `/api/*` from the navigation fallback and caches Google Fonts |
-| Install button | `features/pwa/components/install-app-button.tsx` — native `beforeinstallprompt` where supported, numbered iOS “Add to Home Screen” steps otherwise; hidden when installed |
-| Shared install store | `features/pwa/lib/install-store.ts` — one captured event shared by every install button |
-| Update prompt | `features/pwa/components/pwa-status.tsx` — `registerType: 'prompt'`; **Reload** activates a waiting worker, **Later** dismisses it |
+| Install button | `features/pwa/components/install-app-button.tsx`: native `beforeinstallprompt` where supported, numbered iOS "Add to Home Screen" steps otherwise; hidden when installed |
+| Shared install store | `features/pwa/lib/install-store.ts`: one captured event shared by every install button |
+| Update prompt | `features/pwa/components/pwa-status.tsx`: `registerType: 'prompt'`; **Reload** activates a waiting worker, **Later** dismisses it |
 | Offline banner | Same component, driven by `useOnlineStatus` and the `online`/`offline` events |
 | Mounting | `main.tsx` mounts `PwaStatus` for every route and initialises the install listener before React renders |
 

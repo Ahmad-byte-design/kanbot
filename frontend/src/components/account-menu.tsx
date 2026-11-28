@@ -1,18 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useAuthSession, useLogout } from '../features/auth';
 import { useThemeAnimation } from '../features/theme';
 import { accountInitials } from '../features/projects/lib/project-tone';
 import { MCP_ROUTES } from '../features/mcp/constants/mcp.constants';
 import { useTranslation } from '../i18n';
-import {
-  ChevronDownIcon,
-  LanguagesIcon,
-  LogoutIcon,
-  MoonIcon,
-  PlugIcon,
-  SunIcon,
-} from '../assets/icons';
+import { KanbotMark } from '../assets/brand/kanbot-mark';
+import { ChevronDownIcon, LanguagesIcon, LogoutIcon, PlugIcon } from '../assets/icons';
 
 type AccountMenuTone = 'default' | 'sidebar';
 
@@ -45,13 +39,17 @@ export function AccountMenu({
   const { user } = useAuthSession();
   const logout = useLogout();
   const { t, locale, toggleLocale } = useTranslation();
-  const { ref: themeButtonRef, isDarkMode, toggleSwitchTheme } = useThemeAnimation();
+  const { ref: themeButtonRef, isDarkMode, isSwitching, toggleSwitchTheme } = useThemeAnimation();
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   const sidebar = tone === 'sidebar';
+  const markStyle = {
+    '--mark-rotation': isDarkMode ? '-12deg' : '0deg',
+    '--mark-scale': isDarkMode ? '1.1' : '1',
+  } as CSSProperties;
 
   useEffect(() => {
     if (!open) return;
@@ -190,11 +188,14 @@ export function AccountMenu({
             aria-label={isDarkMode ? t('theme.toLight') : t('theme.toDark')}
             onClick={() => void toggleSwitchTheme()}
           >
-            {isDarkMode ? (
-              <SunIcon width={16} height={16} className="shrink-0 text-muted-foreground" />
-            ) : (
-              <MoonIcon width={16} height={16} className="shrink-0 text-muted-foreground" />
-            )}
+            <span
+              aria-hidden="true"
+              className="kanbot-mark inline-flex shrink-0 items-center justify-center"
+              data-switching={isSwitching}
+              style={markStyle}
+            >
+              <KanbotMark width={16} height={16} />
+            </span>
             <span className="flex-1">{isDarkMode ? t('theme.light') : t('theme.dark')}</span>
             <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {t('shell.theme')}

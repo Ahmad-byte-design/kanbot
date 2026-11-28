@@ -8,7 +8,7 @@ const schema = z.object({
   JWT_SECRET: z.string().min(16).default('dev-only-jwt-secret-change-me'),
   JWT_EXPIRES_IN: z.string().default('7d'),
   DATA_FILE: z.string().default('./data/db.json'),
-  // AI — leave AI_API_KEY empty to use the built-in mock assistant.
+  // AI: leave AI_API_KEY empty to use the built-in mock assistant.
   AI_API_KEY: z.string().default(''),
   AI_BASE_URL: z.string().default('https://openrouter.ai/api/v1'),
   AI_MODEL: z.string().default(''),

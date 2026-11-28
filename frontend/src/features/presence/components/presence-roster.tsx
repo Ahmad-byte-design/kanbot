@@ -99,8 +99,8 @@ interface PresenceRosterProps {
 /**
  * The collaboration roster in the workspace toolbar. It doubles as the
  * connection badge: Live, Reconnecting or Offline. The list includes every
- * project collaborator — from the project member list — and overlays their
- * live presence state, so people who are offline still appear.
+ * project collaborator from the project member list and overlays their live
+ * presence state, so people who are offline still appear.
  */
 export function PresenceRoster({ projectId }: PresenceRosterProps) {
   const { enabled, connection, members, ownUserId } = usePresence();

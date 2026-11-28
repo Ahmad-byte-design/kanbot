@@ -15,7 +15,7 @@ export default defineConfig({
       includeAssets: ['favicon.svg', 'kanbot-icon.svg', 'apple-touch-icon.png'],
       manifest: {
         id: '/',
-        name: 'Kanbot — sprint board with an AI teammate',
+        name: 'Kanbot: sprint board with an AI teammate',
         short_name: 'Kanbot',
         description:
           'Kanbot is a personal sprint board with an AI teammate: backlog, sprints and a calm kanban board.',

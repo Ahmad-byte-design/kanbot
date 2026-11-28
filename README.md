@@ -3,7 +3,7 @@
 # Kanbot
 
 > **Your sprint board with an AI teammate.**
-> A personal, full-stack todo app built around agile sprints — backlog → sprint → board — with an AI assistant that writes todos, plans sprints and summarises them.
+> A personal, full-stack todo app built around agile sprints (backlog → sprint → board), with an AI assistant that writes todos, plans sprints and summarises them.
 
 Kanbot works for one person managing their own work and for a small team sharing projects. A student, a freelancer, or a developer on a side project keeps the useful part of agile (a prioritised backlog, short time boxes, a board) without the weight of Jira, and adds a small assistant for the writing and planning that usually costs time. Teams can create **groups**, invite existing Kanbot users, and collaborate on group projects.
 
@@ -40,19 +40,19 @@ Personal projects stay private to their owner. Group projects are shared with th
 
 Kanbot organises work in three layers:
 
-1. **Project** — a container for one backlog, its sprints and its todos (for example “Mobile App Redesign”, key `MAR`).
-2. **Backlog** — every todo not yet in a sprint, in priority order. Todos are identified by a key such as `KAN-12` and carry a type, priority, story points, labels, due date and status.
-3. **Sprint** — a short time box with a goal and dates. A project has at most one **active** sprint. Starting a sprint opens a **board** with the columns **To Do → In Progress → In Review → Done**.
+1. **Project**: a container for one backlog, its sprints and its todos (for example “Mobile App Redesign”, key `MAR`).
+2. **Backlog**: every todo not yet in a sprint, in priority order. Todos are identified by a key such as `KAN-12` and carry a type, priority, story points, labels, due date and status.
+3. **Sprint**: a short time box with a goal and dates. A project has at most one **active** sprint. Starting a sprint opens a **board** with the columns **To Do → In Progress → In Review → Done**.
 
 Around that core:
 
-- **Groups** — shared workspaces with one owner and any number of members. A group can contain multiple projects; membership grants access to every project in the group. Personal projects remain private.
-- **Real-time presence** — on group projects, an authenticated WebSocket shows who is online or away and broadcasts live cursors on the same board surface. Presence is ephemeral and never persisted.
-- **AI assistant** — turn a feature description into draft todos, suggest which backlog items fit a capacity, write a sprint summary, or answer questions in a chat. The user always reviews and confirms; the AI never changes data on its own. Members get chat and saved summaries; only owners can run actions that save data.
-- **Public landing page** — `/` introduces the product with feature, workflow and AI sections; guests get sign-in/register calls to action, signed-in visitors get straight-to-workspace links.
-- **Learning resources** — for any todo, fetch curated articles, documentation and repositories about its topic, plus ready-made searches.
-- **Timeline** — a read-only Gantt of sprint windows and todo due dates.
-- **Configurable statuses** — each project owns its ordered board columns.
+- **Groups**: shared workspaces with one owner and any number of members. A group can contain multiple projects; membership grants access to every project in the group. Personal projects remain private.
+- **Real-time presence**: on group projects, an authenticated WebSocket shows who is online or away and broadcasts live cursors on the same board surface. Presence is ephemeral and never persisted.
+- **AI assistant**: turn a feature description into draft todos, suggest which backlog items fit a capacity, write a sprint summary, or answer questions in a chat. The user always reviews and confirms; the AI never changes data on its own. Members get chat and saved summaries; only owners can run actions that save data.
+- **Public landing page**: `/` introduces the product with feature, workflow and AI sections; guests get sign-in/register calls to action, signed-in visitors get straight-to-workspace links.
+- **Learning resources**: for any todo, fetch curated articles, documentation and repositories about its topic, plus ready-made searches.
+- **Timeline**: a read-only Gantt of sprint windows and todo due dates.
+- **Configurable statuses**: each project owns its ordered board columns.
 - **English and Arabic UI**, light and dark themes, responsive layout from tablet to wide desktop.
 
 Both apps are **complete**: `server/` implements the Express API and `frontend/` implements every requirement in [`docs/REQUIREMENTS.en.md`](docs/REQUIREMENTS.en.md) plus the enhancements listed below.
@@ -78,7 +78,7 @@ Both apps are **complete**: `server/` implements the Express API and `frontend/`
 - Responsive card grid with name, key, description, backlog count and active sprint.
 - Create, edit and delete with confirmation; a duplicate key returns `409` under the key field.
 - Optional 2–6 letter key, uppercased automatically; the server generates one from the name if blank.
-- Changing a key only affects new todos — existing todo keys stay stable.
+- Changing a key only affects new todos. Existing todo keys stay stable.
 - Per-project accent colour, cover background and icon, chosen from bundled assets.
 - A fixed, collapsible project rail on desktop and a slide-over drawer on mobile; the rail state persists in `localStorage`, and the page content scrolls independently of it.
 - Live counters come from the server (`ProjectWithStats.stats`), never counted client-side.
@@ -150,7 +150,7 @@ Personal projects remain private to their owner; group membership never grants a
 - **Summarise sprint**: on the board, the report, or after completing a sprint. The summary is saved on the sprint and can be regenerated.
 - **States everywhere**: loading, disabled actions, server-message errors with retry, `429` rate-limit handling, and a “AI can make mistakes” disclaimer.
 - The conversation lives in a Zustand store, survives closing the drawer, and resets on project switch or “New chat”. Chat is stateless: the whole conversation is posted each time.
-- Messages render through a small safe Markdown component — never `dangerouslySetInnerHTML`.
+- Messages render through a small safe Markdown component, never `dangerouslySetInnerHTML`.
 - A **Mock AI** badge appears when the server has no API key.
 
 ### Learning resources (topic-aware)
@@ -263,11 +263,11 @@ Kanbot/
 
 ### Frontend layering
 
-- `features/<area>/` — `components`, `hooks`, `pages`, `lib`, `schema`, `types`, `query-keys.ts`, `tests` and a feature `README.md`.
-- `services/` — one module per resource (`auth`, `projects`, `todos`, `sprints`, `ai`, `assets`, `statuses`) built on a single Axios client.
-- `components/ui/` — accessible primitives: `Button`, `TextField`, `TextareaField`, `SelectField`, `Alert`, `Modal`, `Drawer`, `ConfirmDialog`.
-- `types/api.ts` — the API contract, copied from the server.
-- `i18n/` — English and Arabic dictionaries plus a locale store.
+- `features/<area>/`: `components`, `hooks`, `pages`, `lib`, `schema`, `types`, `query-keys.ts`, `tests` and a feature `README.md`.
+- `services/`: one module per resource (`auth`, `projects`, `todos`, `sprints`, `ai`, `assets`, `statuses`) built on a single Axios client.
+- `components/ui/`: accessible primitives: `Button`, `TextField`, `TextareaField`, `SelectField`, `Alert`, `Modal`, `Drawer`, `ConfirmDialog`.
+- `types/api.ts`: the API contract, copied from the server.
+- `i18n/`: English and Arabic dictionaries plus a locale store.
 
 Each feature owns its query keys, so cache invalidation stays local. Sprint keys are canonical in `features/sprints`; the backlog re-exports them so both features share one cache entry. Mutations update the cache synchronously where possible and invalidate dependent queries, so counters and lists stay in step.
 
@@ -275,13 +275,13 @@ For the full directory map, data flow, coding conventions and recipes, see [`fro
 
 ### Backend layering
 
-- `routes/` — thin Express routers per resource, mounted in `app.ts`; input validation with Zod.
-- `services/` — board logic (ordering, statuses, moves, stats), group/project authorization (`access.service.ts`) and the learning-resource catalogue.
-- `realtime/presence.ts` — authenticated WebSocket presence rooms, heartbeat expiry and cursor fan-out.
-- `ai/` — assistant implementations (real LLM client + offline mock) behind one interface.
-- `db/store.ts` — typed JSON store with serializers to the public API shapes.
-- `middleware/` — JWT auth, validation, error handling, request logging.
-- `lib/` — JWT, password hashing, typed errors.
+- `routes/`: thin Express routers per resource, mounted in `app.ts`; input validation with Zod.
+- `services/`: board logic (ordering, statuses, moves, stats), group/project authorization (`access.service.ts`) and the learning-resource catalogue.
+- `realtime/presence.ts`: authenticated WebSocket presence rooms, heartbeat expiry and cursor fan-out.
+- `ai/`: assistant implementations (real LLM client + offline mock) behind one interface.
+- `db/store.ts`: typed JSON store with serializers to the public API shapes.
+- `middleware/`: JWT auth, validation, error handling, request logging.
+- `lib/`: JWT, password hashing, typed errors.
 
 Every route except `/health`, `/auth/register`, `/auth/login` and `/assets/*` requires `Authorization: Bearer <token>`.
 
@@ -317,7 +317,7 @@ Base URL: `http://localhost:4000/api`. Errors always return `{ error: { code, me
 
 | Method | Path | Result |
 |---|---|---|
-| GET | `/groups` | `{ groups: GroupWithStats[] }` — owned and joined groups |
+| GET | `/groups` | `{ groups: GroupWithStats[] }`: owned and joined groups |
 | POST | `/groups` | **201** `{ group }` |
 | GET | `/groups/:groupId` | `{ group }` |
 | PATCH | `/groups/:groupId` | `{ group }` (owner only) |
@@ -336,9 +336,9 @@ Base URL: `http://localhost:4000/api`. Errors always return `{ error: { code, me
 | POST | `/projects/:projectId/todos` | **201** `{ todo }` |
 | POST | `/projects/:projectId/todos/bulk` | **201** `{ todos }` |
 | GET | `/todos/:todoId` | `{ todo }` |
-| GET | `/todos/:todoId/analysis` | `TodoAnalysisResponse` — curated resources + search links |
+| GET | `/todos/:todoId/analysis` | `TodoAnalysisResponse`: curated resources + search links |
 | PATCH | `/todos/:todoId` | `{ todo }` (owner only) |
-| PATCH | `/todos/:todoId/status` | `{ todo }` — strict `{ status }` body; owners and members |
+| PATCH | `/todos/:todoId/status` | `{ todo }`: strict `{ status }` body; owners and members |
 | POST | `/todos/:todoId/move` | `MoveTodoRequest` → `{ todo }` (owner only) |
 | DELETE | `/todos/:todoId` | **204** |
 
@@ -374,12 +374,12 @@ Connect to `ws(s)://<api-host>/api/presence?token=<jwt>`, then exchange JSON mes
 | Client → server | `presence:join` | `{ projectId, surfaceId }` |
 | Client → server | `presence:heartbeat` | `{ projectId, surfaceId, state? }` |
 | Client → server | `cursor:move` | `{ projectId, surfaceId, x, y }` (normalized `0..1`) |
-| Client → server | `cursor:leave` | `{ projectId, surfaceId }` — pointer left the surface |
+| Client → server | `cursor:leave` | `{ projectId, surfaceId }`: pointer left the surface |
 | Client → server | `presence:leave` | `{ projectId }` |
 | Server → client | `presence:snapshot` | `{ projectId, members[] }` |
 | Server → client | `presence:joined` / `presence:updated` / `presence:left` | member or `{ userId, state }` |
 | Server → client | `cursor:moved` | `{ userId, displayName, cursorColor, surfaceId, x, y }` |
-| Server → client | `cursor:left` | `{ userId, surfaceId }` — hide that remote cursor |
+| Server → client | `cursor:left` | `{ userId, surfaceId }`: hide that remote cursor |
 | Server → client | `presence:error` | `{ code, message }` |
 
 Access is checked on connect and on every join. Heartbeats older than 35 seconds expire; cursors are fanned out only to the same `surfaceId`, and a `cursor:leave` (or a surface change) hides a remote cursor immediately. Presence and cursor coordinates are never persisted.
@@ -434,7 +434,7 @@ Supported providers are documented in [`server/.env.example`](server/.env.exampl
 
 ## Learning resources
 
-`GET /api/todos/:todoId/analysis` is intentionally **not** an LLM call. It maps a todo to a hand-curated catalogue so that:
+`GET /api/todos/:todoId/analysis` does not call an LLM. It maps a todo to a hand-curated catalogue:
 
 - every link is a stable, well-known resource (no hallucinated URLs),
 - the feature works offline and in mock mode,
@@ -442,9 +442,9 @@ Supported providers are documented in [`server/.env.example`](server/.env.exampl
 
 The response contains:
 
-- `topics` — matched labels such as `"authentication and JWT"`,
-- `resources` — up to six items tagged `article`, `docs`, `repo`, `video` or `search`, with a one-sentence reason,
-- `searchLinks` — dev.to, GitHub and Stack Overflow searches for the exact todo.
+- `topics`: matched labels such as `"authentication and JWT"`,
+- `resources`: up to six items tagged `article`, `docs`, `repo`, `video` or `search`, with a one-sentence reason,
+- `searchLinks`: dev.to, GitHub and Stack Overflow searches for the exact todo.
 
 The UI exposes it from the card menu and the details dialog. The code is in [`server/src/services/resources.service.ts`](server/src/services/resources.service.ts) and [`frontend/src/features/backlog/components/todo-resources-content.tsx`](frontend/src/features/backlog/components/todo-resources-content.tsx).
 
@@ -456,7 +456,7 @@ The UI exposes it from the card menu and the details dialog. The code is in [`se
 - **Theme-ready.** The `.dark` class swaps the token values; the theme store persists the choice and applies it before paint.
 - **Project accents.** `.project-tone-*` overrides `--tone` / `--tone-soft`, so a project looks the same on cards, the rail and the board.
 - **Semantic colour families.** Type, priority and status tags each have their own token family with soft backgrounds and readable foregrounds.
-- **Motion with respect.** Framer Motion handles page transitions and overlays; `prefers-reduced-motion` disables animation, and tests skip exit animations.
+- **Motion.** Framer Motion handles page transitions and overlays; `prefers-reduced-motion` disables animation, and tests skip exit animations.
 - **Feedback.** Every mutation shows a loading state, success reflection in the cache, or an inline error. Destructive actions always confirm.
 - **No blank screens.** Every data view has loading, empty and error states with a retry.
 
@@ -508,7 +508,7 @@ The PWA still needs the API for data: offline mode keeps the shell and any cache
 
 - **Node.js 20+** (the server declares `engines.node >= 20`)
 - npm (bundled with Node)
-- No database service is required — the server creates a JSON file on first run.
+- No database service is required: the server creates a JSON file on first run.
 
 ### 1. Start the API
 
@@ -693,8 +693,8 @@ API contract: [`server/src/types/api.ts`](server/src/types/api.ts)
 
 Design:
 
-- `design/wireframes/` — 12 greyscale wireframes covering the flow and every screen. They define content and layout, not visual design.
-- `design/logo/` — icon and logo, SVG and PNG, light and dark, with and without the tagline.
+- `design/wireframes/`: 12 greyscale wireframes covering the flow and every screen. They define content and layout only.
+- `design/logo/`: icon and logo, SVG and PNG, light and dark, with and without the tagline.
 - `design/kanbot.figcraft` (source) and `design/kanbot.fig` (experimental Figma export).
 
 ---
@@ -702,16 +702,16 @@ Design:
 ## Known limitations and out of scope
 
 - **Single server process for presence.** Presence rooms are in memory, so a multi-instance deployment needs a shared pub/sub adapter; the JSON store also expects one process per data file.
-- **Presence only, not full realtime sync.** The WebSocket synchronizes who is online and where their cursor is; todo/sprint edits still rely on normal requests and refetching.
+- **Presence only.** The WebSocket synchronizes who is online and where their cursor is; todo/sprint edits still rely on normal requests and refetching.
 - **No comments, mentions or assignees.** Groups add shared projects and roles, not a full issue tracker.
 - **No ownership transfer, email invitations or notifications.** A group owner adds existing registered users by email and must delete a group rather than leave it.
 - **JSON file storage.** Fine for small teams and local development; it is not a multi-process database.
 - **No password reset or social login**, and no email delivery.
 - **AI is non-streaming** and never edits data without confirmation.
 - **No sub-tasks, epics, custom fields, attachments or notifications.**
-- **Completed sprints are immutable history** — todos cannot be added or moved inside them.
-- **Learning resources are a curated catalogue**, not a live web search. The bundled “Search …” links open the exact query on dev.to, GitHub and Stack Overflow.
+- **Completed sprints are immutable history**: todos cannot be added or moved inside them.
+- **Learning resources are a curated catalogue.** They do not perform a live web search. The bundled "Search …" links open the exact query on dev.to, GitHub and Stack Overflow.
 - **Localisation is UI-only.** API messages and data stay in English.
-- **Timeline is read-only** and shows sprint windows plus due dates, not dependencies or drag-to-reschedule.
+- **Timeline is read-only** and shows sprint windows and due dates. It does not support dependencies or drag-to-reschedule.
 
 The complete v1 out-of-scope list is in [`docs/REQUIREMENTS.en.md`](docs/REQUIREMENTS.en.md).

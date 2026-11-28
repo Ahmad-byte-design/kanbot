@@ -20,8 +20,8 @@ import { SprintFormDialog } from '../components/sprint-form-dialog';
 import { SprintHistoryCard } from '../components/sprint-history-card';
 
 /**
- * SPR-7: the sprint archive. Active first, then planned, then completed — the
- * order the server already returns, so history reads newest-first.
+ * SPR-7: the sprint archive. Active first, then planned, then completed, which
+ * is the order the server already returns, so history reads newest-first.
  */
 export function ProjectSprintsPage() {
   const { projectId } = useParams<{ projectId: string }>();

@@ -15,7 +15,7 @@ workspace and is the source of the counters shown by the projects feature.
 | BL-4 Delete with confirmation | `components/delete-todo-dialog.tsx` + inline delete in the details dialog |
 | BL-5 Reorder | `components/backlog-board.tsx` + `hooks/use-move-todo.ts`, keyboard/menu alternative in `components/todo-card-menu.tsx` |
 | BL-6 Search and filters | `components/backlog-filters.tsx` + `lib/todo-meta.ts` |
-| BL-7 Move between backlog and sprints | Sprint select in the details dialog, "Move to sprint" in the card menu, or dragging a row onto a planned sprint — all via `PATCH /todos/:id` |
+| BL-7 Move between backlog and sprints | Sprint select in the details dialog, "Move to sprint" in the card menu, or dragging a row onto a planned sprint; all use `PATCH /todos/:id` |
 
 The board is one ordered list, not a set of status columns. Status is row
 metadata, so the server's global `order` maps directly to what the user sees
@@ -71,16 +71,16 @@ normalisation and the global 401 handler.
 
 `lib/backlog-cache.ts` centralises the rules:
 
-- **Create** replaces the card if it exists, otherwise appends it, then sorts by
+- Create replaces the card if it exists, otherwise appends it, then sorts by
   `order`. A todo created into a sprint never enters the backlog cache.
-- **Update** does the same, so an edited row keeps its place and a todo moved
+- Update does the same, so an edited row keeps its place and a todo moved
   to a sprint leaves the list immediately. A status-only change keeps `order`,
   so the row stays exactly where it was and only its status tag updates.
-- **Move** applies `reorderTodos` optimistically in `onMutate`, stores the
+- Move applies `reorderTodos` optimistically in `onMutate`, stores the
   previous list in the mutation context, and restores it in `onError`. On
   success it re-syncs the returned todo, because the server clamps the
   position and renumbers the list 0..n-1.
-- **Delete** removes the card optimistically and restores the previous list on
+- Delete removes the card optimistically and restores the previous list on
   failure.
 - Every successful mutation invalidates the project detail, the project list
   and the sprint list. Those own the counters shown on project cards, in the
@@ -93,24 +93,24 @@ The backlog is one global list on both the server and the screen. `order` is
 never shared with status, so changing status cannot invent a client-side
 position and reordering cannot change status.
 
-- **Reorder by drag** starts from the grip handle and drops on another row. It
+- Reorder by drag starts from the grip handle and drops on another row. It
   posts `POST /todos/:id/move` with a global `position`, using `dropPosition`
   to insert before the row under the pointer. Dropping in the empty space below
   the rows appends to the end. The server removes, clamps into
   `0..list.length`, inserts and renumbers the list; the client mirrors that in
   `reorderTodos` for the optimistic update.
-- **Drag to a sprint** starts from the same grip. While a row is being dragged,
+- Drag to a sprint starts from the same grip. While a row is being dragged,
   planned sprint sections become drop targets and show a hint naming the
   dragged key. Dropping sends `PATCH /todos/:id` with `{ sprintId }`; the row
   then leaves the backlog and appears inside that sprint.
-- **Status changes stay in the row menu.** Dragging never changes status; the
+- Status changes stay in the row menu. Dragging never changes status; the
   `TodoCardMenu` radio actions send `PATCH /todos/:id/status` instead.
-- **Menu parity.** `TodoCardMenu` offers all four statuses as radio actions,
+- Menu parity. `TodoCardMenu` offers all four statuses as radio actions,
   plus "Move to top" and "Move to bottom" relative to the whole backlog list.
   The actions are disabled at the edges, and focus returns to the trigger after
   acting. Escape closes the menu. Drag is a pointer convenience, never the only
   way to reorder.
-- **Filters pause dragging, not status.** While a search or filter is active,
+- Filters pause dragging, not status. While a search or filter is active,
   row positions are ambiguous, so the grips and order actions are disabled and
   the menu explains why. Status radio actions stay available.
   `canReorder={!filtered}` is the single switch.
@@ -160,10 +160,10 @@ editable field:
   strings.
 - Subtasks can be added, renamed, checked and removed inline. Saved ids are
   preserved when editing; new rows receive ids from the server.
-- **Discard protection:** closing with unsaved changes shows an inline
+- Discard protection: closing with unsaved changes shows an inline
   "Discard changes?" panel with "Keep editing" and "Discard changes". It is
   inline rather than a second modal so dialogs never stack.
-- **Inline delete:** the footer's Delete action swaps in a destructive
+- Inline delete: the footer's Delete action swaps in a destructive
   confirmation panel inside the same dialog. Deleting closes the dialog on
   success.
 - The sprint select lists only planned and active sprints and always includes
@@ -187,10 +187,12 @@ The card menu is the secondary-action surface:
   and title and warning that it cannot be undone. A success toast confirms the
   deletion after the dialog closes.
 
-The menu renders in a portal so the board's container cannot clip it, flips
-above the trigger when viewport space is tight, and closes on outside
-pointer-down, Escape, scroll or resize. Choosing an action that keeps the row
-on screen returns focus to the trigger.
+The menu renders in a portal so the board's container cannot clip it, and
+closes on outside pointer-down, Escape, scroll or resize. It uses a fixed
+height with internal scrolling; triggers below the viewport midpoint open
+upward and triggers above it open downward, with the panel clamped so it stays
+fully on screen. `lib/todo-menu-position.ts` owns the placement math. Choosing
+an action that keeps the row on screen returns focus to the trigger.
 
 ## API contract
 
@@ -220,26 +222,26 @@ Server rules mirrored in the UI:
 
 ## UX decisions
 
-- **One list, two columns inside each row.** Details read on the left: type
+- One list, two columns inside each row. Details read on the left: type
   glyph, key, title, a two-line description, a subtask preview with progress,
   labels and due date. Metadata reads on the right: status, story points, type,
   priority and the action menu. Status is metadata, so the same todo never
   appears twice and order is unambiguous.
-- **The grip is the affordance.** Rows stay buttons for details, so drag is
+- The grip is the affordance. Rows stay buttons for details, so drag is
   opt-in from a dedicated handle with an accessible label (`Reorder KAN-14`)
   and a title explaining when it is disabled.
-- **Tags are tokens.** Type, priority and status colours live in `index.css`
+- Tags are tokens. Type, priority and status colours live in `index.css`
   as light/dark token families (`--type-*`, `--priority-*`, `--status-*`) and
   are mapped with `@theme inline`; components use `bg-priority-urgent-soft`
   style utilities, never raw hex.
-- **Overdue dates are visible.** A due date before today (UTC) is red and
+- Overdue dates are visible. A due date before today (UTC) is red and
   labelled "Overdue"; others stay muted so the board is not noisy.
-- **Counter honesty.** The summary shows totals normally and
+- Counter honesty. The summary shows totals normally and
   "showing / total" only while filtered. Points are derived from the visible
   rows; no client-invented project counters.
-- **Empty states differ.** An empty backlog invites a first todo or an AI
+- Empty states differ. An empty backlog invites a first todo or an AI
   draft; a filtered empty result offers to clear filters.
-- **Responsive shell.** The row stays readable at narrow widths: labels and due
+- Responsive shell. The row stays readable at narrow widths: labels and due
   date wrap under the title, while type and priority tags hide below `sm` so
   status, points, the grip and the menu remain reachable. Planned sprints stack
   above the list on mobile.

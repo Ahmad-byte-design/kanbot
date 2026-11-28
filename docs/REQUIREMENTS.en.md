@@ -1,4 +1,4 @@
-# Kanbot: Requirements (EN)
+# Kanbot: requirements (EN)
 
 > **Kanbot** (kanban + bot): *Your sprint board with an AI teammate.* A project and team collaboration app organised around agile sprints, with an AI assistant, online member presence, and Figma-like live cursors.
 
@@ -17,7 +17,7 @@
 
 ### 1.1 Problem
 
-Todo apps are good at lists but bad at answering "what should I work on this week, and how did last week go?". Real agile tools such as Jira can be too heavy for small projects. Writing good todos, planning realistic sprints, and coordinating work with other people also takes time.
+Todo apps handle lists well. They do not answer "what should I work on this week, and how did last week go?". Real agile tools such as Jira can be too heavy for small projects. Writing good todos, planning realistic sprints, and coordinating work with other people also takes time.
 
 ### 1.2 Solution
 
@@ -43,11 +43,11 @@ Each group has one **Group Owner** and one or more **Members**. The Group Owner 
 
 A user can belong to multiple groups and can own groups as well as be a member of other groups. Group membership grants access only to projects that belong to that group. On shared projects, users can also see which authorized members are currently present and view those members’ live cursors when they are on the same collaborative board.
 
-### 1.4 Important: there is no UI design
+### 1.4 No UI design
 
-**This project has no UI design and no visual design.** The wireframes in `design/wireframes` are **low-fidelity** and **greyscale**. They only show *what* is on each screen and roughly *where*. They do not show how it should look.
+This project has no UI design and no visual design. The wireframes in `design/wireframes` are low-fidelity and greyscale. They show what is on each screen and roughly where. They do not show how it should look.
 
-**You choose the UI and the design**: colours, typography, spacing, component library, icons, light/dark theme, animations. Treat this as part of the assignment: pick a direction early (Day 1) and apply it consistently. The Kanbot logo in `design/logo` is provided and may be used, recoloured or replaced.
+Choose the UI and the design: colours, typography, spacing, component library, icons, light/dark theme, animations. Treat this as part of the assignment: pick a direction early (Day 1) and apply it consistently. The Kanbot logo in `design/logo` is provided and may be used, recoloured or replaced.
 
 ---
 
@@ -96,7 +96,7 @@ Exact existing entity shapes are in `server/src/types/api.ts` and the [implement
 
 ## 4. Functional requirements
 
-Every requirement has an ID and **acceptance criteria (AC)**. The AC are what the reviewer will test.
+Every requirement has an ID and acceptance criteria (AC). The AC are what the reviewer will test.
 
 ### 4.1 Authentication (AUTH)
 
@@ -160,13 +160,13 @@ Every requirement has an ID and **acceptance criteria (AC)**. The AC are what t
 
 ### 4.6 AI assistant (AI)
 
-Keep the AI part **simple**. The backend does all the AI work and returns finished JSON. The frontend sends a request, shows a loading state, and renders the result. There is **no streaming**, and the AI **never changes data on its own**: the user always reviews and confirms.
+Keep the AI part simple. The backend does all the AI work and returns finished JSON. The frontend sends a request, shows a loading state, and renders the result. There is no streaming. The AI never changes data on its own, and the user always reviews and confirms.
 
 | ID   | Requirement                 | Acceptance criteria                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | :--- | :-------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AI-1 | **Assistant panel + chat.** | An "Ask AI" button in the top bar opens a side panel (drawer) on every project page for owners and members. It contains a message list and text input for all users. Owners also see quick actions (**Create todos**, **Plan sprint**, **Summarize sprint**); members can ask project questions and view saved sprint summaries, but cannot run actions that create or modify project data. Sending a message calls `POST /projects/:id/ai/chat` with the **whole conversation** (the server stores nothing). Assistant replies render as **Markdown**. A "thinking…" indicator shows while waiting. Enter sends, Shift+Enter adds a new laine. The conversation is kept while the panel is closed and reset when switching project (or with a "New chat" button). |
-| AI-2 | **Generate todos.**         | A dialog with a textarea ("Describe a feature…") and an optional count (1–10, default 5). "Generate" calls `POST /projects/:id/ai/generate-todos`. The result is a list of **draft** todos, each with a checkbox (all checked by default) and editable title, type, priority and points. Only the owner can use this feature and save results. "Add N to backlog" saves the checked ones with `POST /projects/:id/todos/bulk`, closes the dialog and shows them in the backlog. Members cannot create or save generated todos. Nothing is saved before the owner confirms.                                                                                                                            |
-| AI-3 | **Plan sprint.**            | A dialog with **capacity** (story points, required, 1–200) and optional **focus**. "Suggest plan" calls `POST /projects/:id/ai/plan-sprint` and shows: the suggested goal (editable), the suggested backlog todos with checkboxes, the running total vs capacity, and the reasoning. Only the owner can create a sprint from the suggestion. "Create sprint with N todos" calls `POST /projects/:id/sprints` with `goal` and the checked `todoIds`. The new sprint appears as a planned sprint on the backlog page. Members may not save a sprint plan.                                                                                                                              |
+| AI-1 | **Assistant panel + chat.** | An "Ask AI" button in the top bar opens a side panel (drawer) on every project page for owners and members. It contains a message list and text input for all users. Owners also see quick actions ("Create todos", "Plan sprint", "Summarize sprint"); members can ask project questions and view saved sprint summaries, but cannot run actions that create or modify project data. Sending a message calls `POST /projects/:id/ai/chat` with the whole conversation (the server stores nothing). Assistant replies render as Markdown. A "thinking…" indicator shows while waiting. Enter sends, Shift+Enter adds a new line. The conversation is kept while the panel is closed and reset when switching project (or with a "New chat" button). |
+| AI-2 | **Generate todos.**         | A dialog with a textarea ("Describe a feature…") and an optional count (1–10, default 5). "Generate" calls `POST /projects/:id/ai/generate-todos`. The result is a list of draft todos, each with a checkbox (all checked by default) and editable title, type, priority and points. Only the owner can use this feature and save results. "Add N to backlog" saves the checked ones with `POST /projects/:id/todos/bulk`, closes the dialog and shows them in the backlog. Members cannot create or save generated todos. Nothing is saved before the owner confirms.                                                                                                                            |
+| AI-3 | **Plan sprint.**            | A dialog with capacity (story points, required, 1–200) and optional focus. "Suggest plan" calls `POST /projects/:id/ai/plan-sprint` and shows: the suggested goal (editable), the suggested backlog todos with checkboxes, the running total vs capacity, and the reasoning. Only the owner can create a sprint from the suggestion. "Create sprint with N todos" calls `POST /projects/:id/sprints` with `goal` and the checked `todoIds`. The new sprint appears as a planned sprint on the backlog page. Members may not save a sprint plan.                                                                                                                              |
 | AI-4 | **Summarize sprint.**       | On the board and on a completed sprint's page, authorized users can view the saved Markdown summary. Only the owner can generate or regenerate it by calling `POST /sprints/:id/ai/summary`. Show the saved summary next time, with its generated time.                                                                                                                                                                                                                                                                                                              |
 | AI-5 | **AI states.**              | All AI actions have: a loading state (buttons disabled, spinner/skeleton), an error state using the server message with a "Try again" button (502 `AI_ERROR`, 429 `RATE_LIMITED`), and a short disclaimer "AI can make mistakes. Review before saving." Call `GET /ai/status` once: when `mode` is `"mock"`, show a small "Mock AI" badge in the panel header so users know the answers are fake.                                                                                                                                                                                        |
 
@@ -254,13 +254,13 @@ PATCH  /todos/:todoId/status
 
 The real-time presence feature uses the authenticated WebSocket/event contract described in PRES-1…PRES-8 (for example, a project-scoped presence channel). It is not a normal CRUD resource and cursor positions must not be persisted.
 
-The existing project, todo, sprint, and AI endpoints must also enforce the permissions described above. Frontend button visibility is a usability rule, not a security boundary. The backend is the source of truth for authorization.
+The existing project, todo, sprint, and AI endpoints must also enforce the permissions described above. Frontend button visibility is a usability rule and is not a security boundary. The backend is the source of truth for authorization.
 
 ---
 
 ## 5. Screens
 
-The wireframes in `design/wireframes` show each screen. They define content and layout only, not visual design. Every shared project page must show the online-members indicator in its project header; the active sprint board must additionally show the live-cursor overlay described in PRES.
+The wireframes in `design/wireframes` show each screen. They define content and layout only. They do not define visual design. Every shared project page must show the online-members indicator in its project header; the active sprint board must additionally show the live-cursor overlay described in PRES.
 
 | # | Screen | Route | Requirements |
 | :-- | :-- | :-- | :-- |
@@ -309,7 +309,7 @@ Todo assignees · comments · custom columns or workflows · sub-tasks and epics
 ## 8. Deliverables
 
 1. A `client/` folder inside `kanbot/` with the React app.
-2. `client/README.md`: how to run it, the UI library and design choices you made **and why**, the requirements you completed, known issues.
+2. `client/README.md`: how to run it, the UI library and design choices you made and why, the requirements you completed, known issues.
 3. A short demo (video or live) covering: register → create a project → add a second registered user as a member → show owner and member permissions using two accounts → generate todos with AI → plan and start a sprint as owner → update todo status as member → open the same project board in two accounts and verify online avatars and live cursors → complete sprint as owner → view AI summary as a member.
 
 ### 8.1 How it will be evaluated
@@ -318,22 +318,22 @@ Todo assignees · comments · custom columns or workflows · sub-tasks and epics
 | :------------------------------------------------------- | :----- |
 | Functional requirements work as described (AC)           | 40%    |
 | AI features (AI-1…AI-5) including loading/error states   | 15%    |
-| UI/UX quality and consistency of **your** design choices | 15%    |
+| UI/UX quality and consistency of your design choices     | 15%    |
 | Code quality, structure, typing                          | 15%    |
 | States, accessibility, responsiveness (NFR)              | 10%    |
 | README + demo                                            | 5%     |
 
 ---
 
-## 9. These are the base requirements: go further
+## 9. Enhancements
 
-**This document is the base.** Everything above is the minimum for a complete project. You are free to **add any enhancements you want**, as long as the base requirements keep working. Document each enhancement in your README. Enhancements that need backend changes are fine to fake on the frontend (e.g. `localStorage`) as long as you explain it.
+This document describes the base requirements. Everything above is the minimum for a complete project. You may add any enhancements you want, as long as the base requirements keep working. Document each enhancement in your README. Enhancements that need backend changes are fine to fake on the frontend (e.g. `localStorage`) as long as you explain it.
 
 For this v1.2 update, document Groups, the owner/member permission matrix, backend endpoints, the real-time presence transport and message contract, cursor throttling, access controls, and known limitations in `client/README.md`. The backend must support groups, enforce authorization, and authenticate project presence connections; frontend-only permission hiding is not an acceptable implementation.
 
 Some ideas, from small to large:
 
-**UX and polish**
+### UX and polish
 
 - Dark mode with a theme toggle (remember the choice).
 - Keyboard shortcuts: `c` create todo, `/` focus search, `?` shortcut help, `g b` go to board.
@@ -343,7 +343,7 @@ Some ideas, from small to large:
 - Inline editing of title and points directly on cards and rows.
 - Mobile layout: bottom navigation, board as swipeable columns.
 
-**Productivity**
+### Productivity
 
 - Group workspace switcher with member avatars and role badges.
 - Group overview showing projects, members, and recent sprint activity.
@@ -357,7 +357,7 @@ Some ideas, from small to large:
 - Export the backlog or a sprint summary to Markdown or CSV.
 - Sprint templates (default length, default capacity).
 
-**AI**
+### AI
 
 - "Improve this todo" button in the details view: send the todo to the chat and ask for a better title, description and acceptance criteria.
 - "Estimate" button: ask the chat to suggest story points for unestimated todos.
@@ -366,7 +366,7 @@ Some ideas, from small to large:
 - A daily stand-up helper: "What did I do yesterday, what's next, any blockers?" generated from recent `completedAt` dates.
 - Typewriter effect when showing AI answers (simulated streaming).
 
-**Engineering**
+### Engineering
 
 - Unit tests (Vitest + Testing Library) for the API client, auth guard and key components.
 - End-to-end tests (Playwright) for the main flow.

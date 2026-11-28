@@ -1,0 +1,16 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <mask id="kanbot-mark" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512" style="mask-type:luminance">
+      <rect width="512" height="512" fill="black"/>
+      <circle cx="256" cy="94" r="26" fill="white"/>
+      <rect x="78" y="232" width="44" height="88" rx="16" fill="white"/>
+      <rect x="390" y="232" width="44" height="88" rx="16" fill="white"/>
+      <rect x="104" y="148" width="304" height="252" rx="68" fill="white"/>
+      <rect x="144" y="190" width="224" height="168" rx="40" fill="black"/>
+      <rect x="176" y="220" width="40" height="108" rx="12" fill="white"/>
+      <rect x="236" y="220" width="40" height="76" rx="12" fill="white"/>
+      <rect x="296" y="220" width="40" height="46" rx="12" fill="white"/>
+    </mask>
+  </defs>
+  <rect width="512" height="512" fill="white" mask="url(#kanbot-mark)"/>
+</svg>

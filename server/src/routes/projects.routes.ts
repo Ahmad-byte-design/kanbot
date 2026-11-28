@@ -289,7 +289,7 @@ projectsRouter.patch('/:projectId', (req, res) => {
     Object.assign(project, body, { updatedAt: now() });
     // An auto group is just this project's sharing container; keep its name in step.
     if (group?.auto && body.name) Object.assign(group, { name: body.name, updatedAt: now() });
-    // Note: existing todo keys keep their old prefix — keys never change.
+    // Note: existing todo keys keep their old prefix; keys never change.
   });
   res.json({ project: toProjectWithStats(project, user.id) });
 });

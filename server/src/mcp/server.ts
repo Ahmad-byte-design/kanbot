@@ -2,7 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerProjectTools } from './tools/projects.js';
 import { registerTodoTools } from './tools/todos.js';
-import { resolveActingUser } from './utils/context.js';
+import { resolveActingUser, type GetActingUser } from './utils/context.js';
 import { log } from './utils/logger.js';
 
 export const SERVER_NAME = 'kanbot';
@@ -17,21 +17,27 @@ export const SERVER_INSTRUCTIONS = [
   'Only the owner of a project can create, update or delete it; group members have read access.',
 ].join('\n');
 
-/** Build the MCP server and register the 10 Kanbot tools. */
-export function createMcpServer(): McpServer {
+/**
+ * Build the MCP server and register the 10 Kanbot tools.
+ *
+ * STDIO mode uses the default env-selected account. Streamable HTTP mode passes
+ * a resolver bound to the user in the request JWT, so every session acts as the
+ * authenticated Kanbot account.
+ */
+export function createMcpServer(getUser: GetActingUser = resolveActingUser): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: SERVER_INSTRUCTIONS },
   );
-  registerProjectTools(server);
-  registerTodoTools(server);
+  registerProjectTools(server, getUser);
+  registerTodoTools(server, getUser);
   return server;
 }
 
 /**
  * Explicit factory name for the remote transport. Returns a brand-new server
- * so every Streamable HTTP session has isolated JSON-RPC state while sharing
- * the same tool implementations, database and acting-user resolution.
+ * so every Streamable HTTP session has isolated JSON-RPC state while using the
+ * acting user supplied by that session.
  */
 export const createKanbotMcpServer = createMcpServer;
 

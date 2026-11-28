@@ -26,7 +26,7 @@ function initials(name: string): string {
     .join('');
 }
 
-/** `/projects/:projectId/members` — review the roster, invite and remove people. */
+/** `/projects/:projectId/members`: review the roster, invite and remove people. */
 export function ProjectMembersPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const { t, locale } = useTranslation();

@@ -44,7 +44,7 @@ const { user, isAuthenticated } = useAuthSession();
 const logout = useLogout();
 ```
 
-- `useAuthStore` persists **only** the JWT under `auth-storage`.
+- `useAuthStore` persists only the JWT under `auth-storage`.
 - `useAuthBootstrap` calls `GET /auth/me` on startup and hydrates the user.
 - `useLogout` clears the store and the TanStack Query cache, then routes to login.
 - `services/client.ts` is a single axios instance: a request interceptor attaches

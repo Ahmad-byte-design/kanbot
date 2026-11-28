@@ -1,9 +1,9 @@
-# Kanbot frontend — architecture and developer guide
+# Kanbot frontend: architecture and developer guide
 
-This document explains **how the frontend is organised and how the code is
-written**. It is the companion to [`README.md`](README.md) (features and
-requirements) and the per-feature READMEs under `src/features/*/README.md`
-(behaviour and edge cases).
+This guide covers how the frontend is organised and how the code is written.
+It is the companion to [`README.md`](README.md) (features and requirements)
+and the per-feature READMEs under `src/features/*/README.md` (behaviour and
+edge cases).
 
 Read this first if you are:
 
@@ -77,7 +77,7 @@ index.html
                         └── services/client.ts → Express API
 ```
 
-`src/main.tsx` does five things **before** rendering:
+`src/main.tsx` does five things before rendering:
 
 1. `initializeTheme()` reads the persisted theme and applies `.dark`.
 2. `initializeLocale()` applies `lang` and `dir` (`ltr` / `rtl`).
@@ -264,9 +264,9 @@ Rules that keep the slices healthy:
 | Session / UI state | Zustand                  | Auth token, theme, locale, assistant conversation, toasts | Only token/theme/locale are persisted |
 | Form / local state | `useState`, `useReducer` | Field values, open dialogs, filters, drag state           | Lives with the component              |
 
-The important boundary: **server data belongs to TanStack Query**. Do not copy
-a project, todo or sprint into a Zustand store and keep it in sync by hand.
-Zustand is for state the server does not own.
+Server data belongs to TanStack Query. Do not copy a project, todo or sprint
+into a Zustand store and keep it in sync by hand. Zustand is for state the
+server does not own.
 
 ### 5.2 Reads
 
@@ -326,7 +326,7 @@ export function useLogin() {
 }
 ```
 
-Writes that must feel instant use the **optimistic** pattern. The previous
+Writes that must feel instant use the optimistic pattern. The previous
 cache value is stored in the mutation context and restored on failure:
 
 ```ts
@@ -418,7 +418,7 @@ Application code uses named exports; only `App.tsx` has a default export.
 (Storybook stories keep their required `export default meta`.) This keeps
 refactors and stack traces readable.
 
-There are **no path aliases**. Imports are relative, so the file's location is
+There are no path aliases. Imports are relative, so the file's location is
 always obvious.
 
 ### 6.2 TypeScript
@@ -554,7 +554,7 @@ All styling is Tailwind utilities over CSS-variable tokens.
   `bg-tone-soft`, `text-tone`.
 - Type, priority and status tags have token families (`--type-*`,
   `--priority-*`, `--status-*`) with `-soft` backgrounds in both themes.
-- Write **full class strings** so Tailwind can see them. Never build a class
+- Write full class strings so Tailwind can see them. Never build a class
   name dynamically (`bg-${color}-500` will not be generated). Use a record of
   complete strings instead.
 - Compose conditional classes with an array and `.filter(Boolean).join(' ')`.
@@ -590,7 +590,7 @@ There is a small in-house i18n layer, not an i18n package.
 - The locale is persisted (`kanbot-locale`) and applied to
   `<html lang dir>` before the first paint.
 
-Adding a string means editing **both** dictionaries. The English values are
+Adding a string means editing both dictionaries. The English values are
 also asserted by tests, so changing an existing value can break a test for a
 good reason.
 
@@ -646,7 +646,7 @@ Permissions are computed, not scattered:
 - `ProjectStatusesProvider` / `useProjectStatuses()` shares the project's
   normalized status list with nested screens.
 
-Hiding a control is a UX decision, **not** security. The API is the source of
+Hiding a control is a UX decision, not security. The API is the source of
 truth: out-of-scope resources return 404 and insufficient roles return 403.
 Never let a member-only path rely on a hidden button.
 
@@ -697,7 +697,7 @@ feature, so links never drift.
 | `/projects/:projectId/sprints/:sprintId` | `SprintDetailPage`    | `ProtectedRoute` |
 | `*`                                      | `NotFoundPage`        | public           |
 
-The **current project always comes from the URL**, never from a store. That is
+The current project always comes from the URL, never from a store. That is
 why project switching is navigation, and why the shell's switcher uses
 `PROJECT_ROUTES.*`.
 
@@ -713,8 +713,8 @@ and redirects to `/login?redirect=...` when there is no session.
 
 `vitest.config.ts` defines two projects:
 
-1. **jsdom** with `src/test/setup.ts` — the application suite.
-2. **Storybook** in headless Chromium — runs stories as browser tests.
+1. jsdom with `src/test/setup.ts`: the application suite.
+2. Storybook in headless Chromium: runs stories as browser tests.
 
 `src/test/setup.ts`:
 
@@ -722,7 +722,7 @@ and redirects to `/login?redirect=...` when there is no session.
 - raises `asyncUtilTimeout` to 8s for full-page flows;
 - configures the real token getter, mirroring `main.tsx`.
 
-`src/test/api-mock.ts` replaces the Axios adapter, so tests use the **real**
+`src/test/api-mock.ts` replaces the Axios adapter, so tests use the real
 interceptors, services, cache and UI without a network:
 
 ```ts
@@ -863,26 +863,26 @@ body, assert on the recorded adapter call instead of mocking the service.
 
 ## 10. Rules of thumb
 
-- **Server state is not client state.** Query for it; do not mirror it in
+- Server state is not client state. Query for it; do not mirror it in
   Zustand.
-- **One source of truth per concern.** Route params own the current project;
+- One source of truth per concern. Route params own the current project;
   `query-keys.ts` owns cache identity; `types/api.ts` owns the wire contract.
-- **Pages fetch, components render.** If a component needs data, it receives
+- Pages fetch, components render. If a component needs data, it receives
   it or calls a hook; it never reaches for Axios.
-- **Small modules with one job.** A hook file does one query or mutation; a
+- Small modules with one job. A hook file does one query or mutation; a
   `lib` file is pure.
-- **Optimism is a contract.** If you update the cache before the server
+- Optimism is a contract. If you update the cache before the server
   answers, you must be able to restore the exact previous state.
-- **Invalidate what displays the number**, not the whole cache.
-- **The server is the authorization boundary.** Hiding UI is not protection.
-- **Tokens, not colours.** Use design tokens and full Tailwind class strings.
-- **English and Arabic move together.** Add keys to both dictionaries.
-- **Keyboard-parity first.** Every drag, hover and menu action needs a
+- Invalidate what displays the number, not the whole cache.
+- The server is the authorization boundary. Hiding UI is not protection.
+- Tokens, not colours. Use design tokens and full Tailwind class strings.
+- English and Arabic move together. Add keys to both dictionaries.
+- Keyboard-parity first. Every drag, hover and menu action needs a
   keyboard path.
-- **Do not trust HTML from models or users.** Render React nodes or sanitise.
-- **Reuse the primitives.** If a dialog, field, menu or empty state already
+- Do not trust HTML from models or users. Render React nodes or sanitise.
+- Reuse the primitives. If a dialog, field, menu or empty state already
   exists, extend it rather than forking it.
-- **Keep the contract in sync.** If the API changes, update
+- Keep the contract in sync. If the API changes, update
   `src/types/api.ts`, the service and the feature README together.
 
 ---

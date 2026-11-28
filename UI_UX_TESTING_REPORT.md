@@ -1,18 +1,18 @@
-# Kanbot — UI/UX, Functional & Accessibility Audit
+# Kanbot: UI/UX, functional and accessibility audit
 
 **Report date:** 13 November 2026
-**Application:** Kanbot — sprint board with an AI teammate
+**Application:** Kanbot, sprint board with an AI teammate
 **Audit environment:** isolated copy of the app and database (`localhost:5174` web / `localhost:4100` API)
 **Method:** live browser testing with Playwright (Chromium 1.65) and axe-core 4.14, DOM/computed-style/bounding-box measurement, keyboard traces, and screenshots
 **Source code changed during audit:** none
 
 ---
 
-## 1. Executive Summary
+## 1. Executive summary
 
 Kanbot's core product works. Sign-in, project CRUD, backlog CRUD, filters, quick-create, drag-and-drop, board status moves, sprint lifecycle dialogs, status management, the mock AI assistant, and the empty/error states all functioned without crashes or console errors. The design system is visually consistent, forms are labelled, dialogs trap focus, focus rings are clearly visible, and most responsive layouts avoid page-level horizontal overflow.
 
-The app is **not yet WCAG 2.2 AA compliant**, and two functional defects have outsized impact:
+The app is not yet WCAG 2.2 AA compliant. Two functional defects have the largest impact:
 
 1. **The backlog row action menu opens downward and off-screen for lower rows.** At 1366×768 the menu spans y=667–1083 (315 px below the viewport), with 12 of 14 items initially invisible while the page is already at maximum scroll.
 2. **Arabic is only partially implemented.** The app shell switches to `dir="rtl"` and Arabic navigation, but the login/register forms and the main content of Backlog, Board, Sprints and Sprint detail remain in English (0 Arabic UI strings measured on those four pages).
@@ -23,12 +23,12 @@ Additional high-impact issues are the mobile navigation drawer's keyboard behavi
 
 | Severity | Count |
 | --- | --- |
-| **CRITICAL** | **0** |
-| **HIGH** | **5** |
-| **MEDIUM** | **14** |
-| **LOW** | **9** |
-| **SUGGESTION** | **5** |
-| **Total findings** | **33** |
+| CRITICAL | 0 |
+| HIGH | 5 |
+| MEDIUM | 14 |
+| LOW | 9 |
+| SUGGESTION | 5 |
+| Total findings | 33 |
 
 ### Top five actions
 
@@ -87,7 +87,7 @@ Additional high-impact issues are the mobile navigation drawer's keyboard behavi
 - AI: chat reply, create-todos drafts (11 drafts/29 pts), plan-sprint drafts (17/20 pts), summarize (saved).
 - Global: account menu, mobile drawer, 404, invalid project, dark mode, Arabic.
 
-### 2.4 NOT TESTED
+### 2.4 Not tested
 
 | Area | Reason |
 | --- | --- |
@@ -106,15 +106,15 @@ Additional high-impact issues are the mobile navigation drawer's keyboard behavi
 
 ---
 
-## 3. Detailed Bug Reports
+## 3. Detailed bug reports
 
 Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are relative to the workspace root.
 
-### HIGH
+### High
 
 ---
 
-#### UIX-001 — Backlog row action menu opens downward and off-screen
+#### UIX-001: Backlog row action menu opens downward and off-screen
 
 | Field | Detail |
 | --- | --- |
@@ -140,7 +140,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-002 — Arabic locale only translates the shell; core screens remain English
+#### UIX-002: Arabic locale only translates the shell; core screens remain English
 
 | Field | Detail |
 | --- | --- |
@@ -159,7 +159,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 **Expected.** All product UI strings are translated for the selected locale, or the locale switch is unavailable for untranslated surfaces.
 
 **Actual.** Measured visible UI strings with `lang=ar` / `dir=rtl`:
-- Login and Register: the marketing panel is Arabic but the entire form card remains English — "SIGN IN", "Welcome back", "Email", "Password", "Sign in", "Full name", "Confirm password", "Create account", "Use 8 characters or more.", "Passwords do not match".
+- Login and Register: the marketing panel is Arabic but the entire form card remains English: "SIGN IN", "Welcome back", "Email", "Password", "Sign in", "Full name", "Confirm password", "Create account", "Use 8 characters or more.", "Passwords do not match".
 - Backlog: 0 Arabic UI strings in `<main>`; all section titles, sprint cards, start/edit/delete labels, filters and metadata are English ("Planned sprints", "Start sprint", "Create sprint", priority/type labels).
 - Board: 0 Arabic UI strings in `<main>` ("Sprint details", "Complete sprint", "Done", "In flight", "Drop a todo here").
 - Sprints: 0 Arabic UI strings in `<main>` ("Sprints", "All sprints", "On the board", "Planned", "Completed").
@@ -174,7 +174,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-003 — Mobile navigation drawer is tabbable when closed and unmanaged when open
+#### UIX-003: Mobile navigation drawer is tabbable when closed and unmanaged when open
 
 | Field | Detail |
 | --- | --- |
@@ -193,7 +193,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 **Expected.** Closed drawer is inert/`aria-hidden` and skipped by Tab; trigger exposes expanded state and controls; focus enters the drawer, is trapped, and returns to the trigger on close; background is inert and scroll-locked.
 
 **Actual.**
-- Closed: Tab reaches `All projects` (x=−244), `Close menu` (x=−40), the project button (x=−248), `Backlog` (x=−248) — all off-screen.
+- Closed: Tab reaches `All projects` (x=−244), `Close menu` (x=−40), the project button (x=−248), `Backlog` (x=−248), all off-screen.
 - Trigger: `aria-expanded` and `aria-controls` are both `null`.
 - Open: focus stays on "Open menu"; no `role="dialog"`; body/html overflow remains `visible`; programmatic scroll changed `scrollY` from 0 to 900 while the drawer was open; focus is not trapped (Tab walks the page and then the drawer).
 - Escape closes but focus remains on the off-screen `All projects` (x=−244).
@@ -205,7 +205,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-004 — Systemic color-contrast failures in accent and status tokens
+#### UIX-004: Systemic color-contrast failures in accent and status tokens
 
 | Field | Detail |
 | --- | --- |
@@ -224,12 +224,12 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 **Expected.** ≥4.5:1 for normal text and ≥3:1 for large text (≥24 px or 18.66 px bold) in both themes.
 
 **Actual.** axe reported:
-- Backlog: 18 nodes across 6 distinct token pairs — type badge 3.59:1 (#0d9488 on #f0fdfa), success 3.27:1 (#059669 on #e4f2ef), priority medium 3.56:1 (#0284c7 on #e0f2fe), task 3.56:1, priority low 4.34:1 (#64748b on #f1f5f9), bug 3.91:1 (#e11d48 on #ffe4e6), all at 10 px.
-- Board: 9 nodes — 3.59:1 type badge, 3.74:1 teal eyebrow `#0d9488` on `#ffffff` at 10 px, 3.56/3.91/4.34 badges, and one 16 px `<dd>` at 3.61:1.
-- Sprints: 3 nodes — 3.59:1, done badge 3.57:1.
-- Timeline: 4 nodes — 3.59:1, success 3.27:1, 9 px white bar label 3.74:1, done badge 3.57:1.
-- Statuses: 2 nodes — 3.59:1, 3.33:1.
-- Sprint detail: 9 nodes — including a 20 px 3.74:1 metric and 3.59/3.57 badges.
+- Backlog: 18 nodes across 6 distinct token pairs: type badge 3.59:1 (#0d9488 on #f0fdfa), success 3.27:1 (#059669 on #e4f2ef), priority medium 3.56:1 (#0284c7 on #e0f2fe), task 3.56:1, priority low 4.34:1 (#64748b on #f1f5f9), bug 3.91:1 (#e11d48 on #ffe4e6), all at 10 px.
+- Board: 9 nodes: 3.59:1 type badge, 3.74:1 teal eyebrow `#0d9488` on `#ffffff` at 10 px, 3.56/3.91/4.34 badges, and one 16 px `<dd>` at 3.61:1.
+- Sprints: 3 nodes: 3.59:1, done badge 3.57:1.
+- Timeline: 4 nodes: 3.59:1, success 3.27:1, 9 px white bar label 3.74:1, done badge 3.57:1.
+- Statuses: 2 nodes: 3.59:1, 3.33:1.
+- Sprint detail: 9 nodes: including a 20 px 3.74:1 metric and 3.59/3.57 badges.
 - Dark Timeline: white label on `#5eead4` 1.47:1, sprint name `#f8fafc` on `#449f98` 3.01:1, "22%" 4.06:1.
 - Dark mode was clean for contrast on Projects/Backlog/Board/Sprints/Statuses; Sprint detail retained structural issues (see UIX-018).
 
@@ -239,7 +239,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-005 — "Summarize sprint" saves immediately; Cancel does not discard
+#### UIX-005: "Summarize sprint" saves immediately; Cancel does not discard
 
 | Field | Detail |
 | --- | --- |
@@ -248,7 +248,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 | **Pages** | Board "Summarize" dialog, AI drawer "Summarize sprint", Sprint detail |
 | **Component** | `src/features/ai` summarize dialog and sprint summary persistence |
 
-**Description.** Opening Summarize generates a report and persists it ("Generated … · Saved on this sprint"). The footer simultaneously says "AI can make mistakes. Review before saving.", but there is no Save button — only Cancel and Regenerate. Cancel does not remove the saved summary, so the review copy does not match the behaviour.
+**Description.** Opening Summarize generates a report and persists it ("Generated … · Saved on this sprint"). The footer simultaneously says "AI can make mistakes. Review before saving.", but there is no Save button: only Cancel and Regenerate. Cancel does not remove the saved summary, so the review copy does not match the behaviour.
 
 **Reproduction steps**
 1. On the board, click "Summarize" (or AI → Summarize sprint) for Sprint 2.
@@ -265,11 +265,11 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-### MEDIUM
+### Medium
 
 ---
 
-#### UIX-006 — Form validation errors are not announced and focus is not moved
+#### UIX-006: Form validation errors are not announced and focus is not moved
 
 | Field | Detail |
 | --- | --- |
@@ -295,7 +295,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-007 — Every route uses the same document title
+#### UIX-007: Every route uses the same document title
 
 | Field | Detail |
 | --- | --- |
@@ -321,7 +321,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-008 — Statuses page shows a raw route path and two H1s
+#### UIX-008: Statuses page shows a raw route path and two H1s
 
 | Field | Detail |
 | --- | --- |
@@ -347,7 +347,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-009 — Blank-key hint contradicts the generated project key
+#### UIX-009: Blank-key hint contradicts the generated project key
 
 | Field | Detail |
 | --- | --- |
@@ -374,7 +374,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-010 — Planned sprints cannot be started, edited or deleted from the Sprints page
+#### UIX-010: Planned sprints cannot be started, edited or deleted from the Sprints page
 
 | Field | Detail |
 | --- | --- |
@@ -401,7 +401,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-011 — Sprint 2 shows conflicting completion metrics and an expired "Active" state
+#### UIX-011: Sprint 2 shows conflicting completion metrics and an expired "Active" state
 
 | Field | Detail |
 | --- | --- |
@@ -428,7 +428,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-012 — Workspace pages have no skip link
+#### UIX-012: Workspace pages have no skip link
 
 | Field | Detail |
 | --- | --- |
@@ -454,7 +454,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-013 — Visible labels are missing from accessible names (Label in Name)
+#### UIX-013: Visible labels are missing from accessible names (Label in Name)
 
 | Field | Detail |
 | --- | --- |
@@ -485,7 +485,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-014 — ARIA menus do not support arrow-key navigation
+#### UIX-014: ARIA menus do not support arrow-key navigation
 
 | Field | Detail |
 | --- | --- |
@@ -504,7 +504,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 **Expected.** ArrowDown/ArrowUp cycle items, Home/End jump, Tab closes the menu and moves to the next control, Escape closes and restores focus.
 
-**Actual.** Focus remains on the first item after both ArrowDown presses; Tab advances to the next item with the menu still open; Escape works and restores focus. ax`menu` semantics are therefore misleading.
+**Actual.** Focus remains on the first item after both ArrowDown presses; Tab advances to the next item with the menu still open; Escape works and restores focus. The `menu` semantics are therefore misleading.
 
 **Evidence.** Measured key sequences; `frontend/qa-screenshots/04-account-menu-1440.png`, `12-row-actions-menu-1366.png`.
 
@@ -512,7 +512,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-015 — Pressing Enter in a subtask field submits and saves the whole todo
+#### UIX-015: Pressing Enter in a subtask field submits and saves the whole todo
 
 | Field | Detail |
 | --- | --- |
@@ -539,7 +539,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-016 — Board columns overflow with no scroll affordance
+#### UIX-016: Board columns overflow with no scroll affordance
 
 | Field | Detail |
 | --- | --- |
@@ -566,7 +566,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-017 — Password visibility buttons are 18×18 px (target-size failure)
+#### UIX-017: Password visibility buttons are 18×18 px (target-size failure)
 
 | Field | Detail |
 | --- | --- |
@@ -592,7 +592,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-018 — Destructive confirmations are dialogs, not alertdialogs, and inline delete does not take focus
+#### UIX-018: Destructive confirmations are dialogs, not alertdialogs, and inline delete does not take focus
 
 | Field | Detail |
 | --- | --- |
@@ -618,7 +618,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-019 — Mobile planned-sprint Start button can be icon-only with no accessible name
+#### UIX-019: Mobile planned-sprint Start button can be icon-only with no accessible name
 
 | Field | Detail |
 | --- | --- |
@@ -644,11 +644,11 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-### LOW
+### Low
 
 ---
 
-#### UIX-020 — Landing H1 text is missing a space: "sprint,not"
+#### UIX-020: Landing H1 text is missing a space: "sprint,not"
 
 | Field | Detail |
 | --- | --- |
@@ -664,7 +664,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-021 — Landing header navigation disappears on mobile with no menu
+#### UIX-021: Landing header navigation disappears on mobile with no menu
 
 | Field | Detail |
 | --- | --- |
@@ -680,7 +680,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-022 — Landing skip link scrolls but does not move focus
+#### UIX-022: Landing skip link scrolls but does not move focus
 
 | Field | Detail |
 | --- | --- |
@@ -696,7 +696,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-023 — Success feedback is inconsistent (many mutations produce no toast)
+#### UIX-023: Success feedback is inconsistent (many mutations produce no toast)
 
 | Field | Detail |
 | --- | --- |
@@ -712,7 +712,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-024 — Duplicated active-sprint warning pushes all backlog rows below the fold
+#### UIX-024: Duplicated active-sprint warning pushes all backlog rows below the fold
 
 | Field | Detail |
 | --- | --- |
@@ -728,7 +728,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-025 — "Last updated first" is static text that looks like a sort control
+#### UIX-025: "Last updated first" is static text that looks like a sort control
 
 | Field | Detail |
 | --- | --- |
@@ -744,7 +744,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-026 — Soft 404s return HTTP 200
+#### UIX-026: Soft 404s return HTTP 200
 
 | Field | Detail |
 | --- | --- |
@@ -760,7 +760,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-027 — Each timeline sprint creates duplicate tab stops
+#### UIX-027: Each timeline sprint creates duplicate tab stops
 
 | Field | Detail |
 | --- | --- |
@@ -776,7 +776,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### UIX-028 — AI "Create todos" Cancel silently discards generated drafts
+#### UIX-028: AI "Create todos" Cancel silently discards generated drafts
 
 | Field | Detail |
 | --- | --- |
@@ -784,7 +784,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 | **Category** | UX / Data loss |
 | **Page** | AI drawer → Create todos |
 | **Component** | Create-todos dialog |
-| **Description** | After generating 11 drafts, Cancel/Escape closes immediately and discards all drafts with no confirmation or recovery. The copy does say nothing is saved until review, so this is a polish issue rather than a correctness bug. |
+| **Description** | After generating 11 drafts, Cancel/Escape closes immediately and discards all drafts with no confirmation or recovery. The copy says nothing is saved until review, so this is a polish issue and not a correctness bug. |
 | **Reproduction** | Open AI → Create todos, generate, click Cancel; reopen. |
 | **Expected / Actual** | Confirm discard or preserve drafts for the session / drafts vanish silently. |
 | **Evidence** | `frontend/qa-screenshots/37-ai-create-todos-draft-1440.png`. |
@@ -792,11 +792,11 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-### SUGGESTIONS
+### Suggestions
 
 ---
 
-#### S-01 — Add type-to-confirm for project deletion
+#### S-01: Add type-to-confirm for project deletion
 
 | Field | Detail |
 | --- | --- |
@@ -812,7 +812,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### S-02 — Provide "Remove summary" or undo for AI summaries
+#### S-02: Provide "Remove summary" or undo for AI summaries
 
 | Field | Detail |
 | --- | --- |
@@ -828,7 +828,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### S-03 — Confirm discarding AI-generated drafts
+#### S-03: Confirm discarding AI-generated drafts
 
 | Field | Detail |
 | --- | --- |
@@ -844,7 +844,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### S-04 — Show friendly status names and localized dates instead of internal keys
+#### S-04: Show friendly status names and localized dates instead of internal keys
 
 | Field | Detail |
 | --- | --- |
@@ -860,7 +860,7 @@ Range conventions: `UIX-0xx` = defect, `S-0x` = suggestion. Evidence paths are r
 
 ---
 
-#### S-05 — Increase 9–10 px badge and label sizes
+#### S-05: Increase 9–10 px badge and label sizes
 
 | Field | Detail |
 | --- | --- |
@@ -893,11 +893,11 @@ No page-level horizontal overflow was found at any of the seven viewports on any
 | Statuses | Raw path wraps to 2 lines; cards stack | Same | Same | 2 col | Fine | Fine | Fine | UIX-008 |
 | 404 / invalid project | Fits | Fits | Fits | Fits | Fits | Fits | Fits | UIX-026 |
 
-**Responsive summary.** The shell degrades cleanly: the sidebar becomes an off-canvas drawer at <1024, mains go full width, headers wrap at 320, and the todo modal fits 320×667 with a sticky footer and an inner 353 px scroll area (content 1180 px). The main responsive gaps are not overflow but affordance and keyboard handling: the board's hidden columns have no cue, the closed drawer is still tabbable, and the row menu ignores available space.
+**Responsive summary.** The shell degrades cleanly: the sidebar becomes an off-canvas drawer at <1024, mains go full width, headers wrap at 320, and the todo modal fits 320×667 with a sticky footer and an inner 353 px scroll area (content 1180 px). The main responsive gaps are in affordance and keyboard handling: the board's hidden columns have no cue, the closed drawer is still tabbable, and the row menu ignores available space.
 
 ---
 
-## 5. Accessibility Results
+## 5. Accessibility results
 
 ### 5.1 Automated scans (axe-core 4.14, WCAG 2.0/2.1/2.2 A+AA + best practice)
 
@@ -920,19 +920,19 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 
 | Check | Result |
 | --- | --- |
-| Visible focus ring on primary controls | Pass — consistent 2 px indigo ring (cards, menu triggers, timeline bars, buttons) |
-| Dialogs trap focus (todo detail, AI drawer, summaries) | Pass — `aria-modal="true"`, focus contained, Escape restores focus (except inline delete, UIX-018) |
-| Menu Escape behaviour | Pass — closes and restores focus to trigger |
-| Menu arrow-key behaviour | Fail — ArrowDown/ArrowUp do nothing (UIX-014) |
-| Closed mobile drawer removed from tab order | Fail — off-screen links remain tabbable (UIX-003) |
-| Focus enters mobile drawer on open | Fail — remains on "Open menu" (UIX-003) |
-| Background scroll lock behind drawer | Fail — page scrolls to 900 px with drawer open (UIX-003) |
-| Skip link on workspace pages | Fail — absent (UIX-012) |
-| Landing skip link moves focus | Partial — scrolls, focus stays on BODY (UIX-022) |
-| Error focus/announcement | Fail — focus stays on submit, no live region (UIX-006) |
-| Tab order of dialogs | Pass — linear order; focus starts on the first field or safe action |
-| Keyboard status change on backlog | Pass — row menu offers `menuitemradio` statuses |
-| Keyboard move between board columns | Fail — drag-only; card menu has no status options (see UIX-016/UIX-014) |
+| Visible focus ring on primary controls | Pass: consistent 2 px indigo ring (cards, menu triggers, timeline bars, buttons) |
+| Dialogs trap focus (todo detail, AI drawer, summaries) | Pass: `aria-modal="true"`, focus contained, Escape restores focus (except inline delete, UIX-018) |
+| Menu Escape behaviour | Pass: closes and restores focus to trigger |
+| Menu arrow-key behaviour | Fail: ArrowDown/ArrowUp do nothing (UIX-014) |
+| Closed mobile drawer removed from tab order | Fail: off-screen links remain tabbable (UIX-003) |
+| Focus enters mobile drawer on open | Fail: remains on "Open menu" (UIX-003) |
+| Background scroll lock behind drawer | Fail: page scrolls to 900 px with drawer open (UIX-003) |
+| Skip link on workspace pages | Fail: absent (UIX-012) |
+| Landing skip link moves focus | Partial: scrolls, focus stays on BODY (UIX-022) |
+| Error focus/announcement | Fail: focus stays on submit, no live region (UIX-006) |
+| Tab order of dialogs | Pass: linear order; focus starts on the first field or safe action |
+| Keyboard status change on backlog | Pass: row menu offers `menuitemradio` statuses |
+| Keyboard move between board columns | Fail: drag-only; card menu has no status options (see UIX-016/UIX-014) |
 
 ### 5.3 WCAG 2.2 AA checklist (observed scope)
 
@@ -975,7 +975,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 
 ## 6. Recommendations
 
-### P0 — fix before any public/AA claim
+### P0: fix before any public/AA claim
 
 1. **Portal and flip the row action menu**, clamp to the viewport, and add a last-row regression test (UIX-001).
 2. **Finish or gate Arabic.** Complete auth + workspace catalogs, including validation/toasts/dates; add a missing-key CI check (UIX-002).
@@ -983,7 +983,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 4. **Rework accent/status tokens** for 4.5:1 in both themes, raise 9–10 px metadata to ≥12 px, and add axe as a PR gate (UIX-004).
 5. **Make AI summary persistence explicit**: Save/Discard or auto-save copy + Remove/Undo (UIX-005, S-02).
 
-### P1 — accessibility and form reliability
+### P1: accessibility and form reliability
 
 6. Focus the first invalid field and announce errors via a live region (UIX-006).
 7. Add route-specific document titles (UIX-007).
@@ -995,7 +995,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 13. Use `alertdialog` for destructive confirmations and move focus into inline delete (UIX-018).
 14. Add a stable `aria-label` to the mobile Start sprint button (UIX-019).
 
-### P2 — consistency and information architecture
+### P2: consistency and information architecture
 
 15. Fix the Statuses page heading/breadcrumb and remove the raw route path (UIX-008).
 16. Align the blank-key hint with actual key generation (UIX-009).
@@ -1007,7 +1007,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 22. Reduce the planned-sprint shelf footprint and de-duplicate the active-sprint warning (UIX-024).
 23. Return real 404s for unknown routes and invalid projects (UIX-026).
 
-### P3 — polish
+### P3: polish
 
 24. Fix the landing H1 space and mobile nav (UIX-020/021).
 25. Replace the static sort label with a real control (UIX-025).
@@ -1027,7 +1027,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 
 ---
 
-## 7. Final Assessment
+## 7. Final assessment
 
 **Strengths**
 
@@ -1045,7 +1045,7 @@ The `definition-list` violation comes from `<dl>` cards in Sprint detail whose d
 - AI summary saving contradicts its own review copy, and Cancel is misleading.
 - Secondary UX inconsistencies (toasts, sprint management placement, metric definitions, static sort label) add friction.
 
-**Release readiness.** The app is functionally usable for an English, mouse-and-keyboard desktop user with normal vision. It should not be presented as WCAG 2.2 AA compliant, and the Arabic locale should be considered a preview until fully translated. Fixing the five HIGH findings and the P1 accessibility items would materially close the gap; the remaining items are polish and consistency work.
+**Release readiness.** The app is functionally usable for an English, mouse-and-keyboard desktop user with normal vision. It should not be presented as WCAG 2.2 AA compliant, and the Arabic locale should be considered a preview until fully translated. Fixing the five HIGH findings and the P1 accessibility items would close much of the gap; the remaining items are polish and consistency work.
 
 **Test-data hygiene.** All mutations were performed against the isolated database. The temporary project (`Audit Temp Project`), temporary status (`Audit Temp Status`) and temporary todo (KAN-27) were deleted; the temporary subtask on KAN-14 was removed and the todo restored; KAN-11 was returned to "In review". The only residual audit artifact is a mock AI summary on Sprint 2 in `/tmp/kanbot-audit/db.json`, which has no delete affordance in the UI (reported as UIX-005/S-02). The user's original servers on ports 4000/5173 and the production database were not touched.
 

@@ -72,7 +72,7 @@ export function CompleteSprintDialog({
       open
       onClose={pending ? () => {} : onClose}
       title={SPRINT_MESSAGES.completeTitle}
-      description={`${sprint.name} — ${SPRINT_MESSAGES.completeDescription}`}
+      description={`${sprint.name}: ${SPRINT_MESSAGES.completeDescription}`}
       footer={
         <>
           <Button type="button" variant="ghost" onClick={onClose} disabled={pending}>

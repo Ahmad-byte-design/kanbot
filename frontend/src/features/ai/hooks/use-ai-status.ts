@@ -4,7 +4,7 @@ import { aiKeys } from '../query-keys';
 
 /**
  * AI-5: read the provider mode once per session. Only fetch when something
- * that shows the badge is actually open, so ordinary page loads stay quiet.
+ * that shows the badge is open, so ordinary page loads stay quiet.
  */
 export function useAiStatus(enabled = true) {
   return useQuery({

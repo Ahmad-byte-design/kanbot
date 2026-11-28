@@ -24,7 +24,7 @@ import {
   toTodo,
 } from '../../services/board.service.js';
 import type { Todo, TodoSubtaskInput } from '../../types/api.js';
-import { resolveActingUser, toActingUserRef } from '../utils/context.js';
+import { toActingUserRef, type GetActingUser } from '../utils/context.js';
 import { withReadTransaction, withWriteTransaction } from '../utils/data.js';
 import { ok, runTool } from '../utils/result.js';
 import {
@@ -191,13 +191,13 @@ function deleteTodo(userId: string, todoId: string): DeleteTodoResult {
 
 // ── Tool registration ───────────────────────────────────────────────────────
 
-export function registerTodoTools(server: McpServer): void {
+export function registerTodoTools(server: McpServer, getUser: GetActingUser): void {
   server.registerTool(
     'list_todos',
     {
       title: 'List todos',
       description:
-        'Return Kanbot todos, optionally filtered by project, sprint ("backlog" or a sprint id), status, priority, type or a text search. Omit projectId to search every project the configured user can see.',
+        'Return Kanbot todos, optionally filtered by project, sprint ("backlog" or a sprint id), status, priority, type or a text search. Omit projectId to search every project the authenticated user can see.',
       inputSchema: listTodosInput,
       outputSchema: listTodosOutput,
       annotations: { readOnlyHint: true, idempotentHint: true },
@@ -205,7 +205,7 @@ export function registerTodoTools(server: McpServer): void {
     async (query) =>
       runTool('list_todos', () =>
         withReadTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const todos = listTodos(user.id, query);
           return ok(
             { actingUser: toActingUserRef(user), count: todos.length, todos },
@@ -227,7 +227,7 @@ export function registerTodoTools(server: McpServer): void {
     async ({ todoId }) =>
       runTool('get_todo', () =>
         withReadTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const { todo } = getTodo(user.id, todoId);
           return ok(
             { actingUser: toActingUserRef(user), todo: toTodo(todo) },
@@ -250,7 +250,7 @@ export function registerTodoTools(server: McpServer): void {
     async (args) =>
       runTool('create_todo', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const todo = createTodo(user.id, args);
           return ok(
             { actingUser: toActingUserRef(user), todo: toTodo(todo) },
@@ -273,7 +273,7 @@ export function registerTodoTools(server: McpServer): void {
     async ({ todoId, ...fields }) =>
       runTool('update_todo', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const todo = updateTodo(user.id, { todoId, ...fields });
           return ok(
             { actingUser: toActingUserRef(user), todo: toTodo(todo) },
@@ -295,7 +295,7 @@ export function registerTodoTools(server: McpServer): void {
     async ({ todoId }) =>
       runTool('delete_todo', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const deleted = deleteTodo(user.id, todoId);
           return ok(
             { actingUser: toActingUserRef(user), deleted },

@@ -233,14 +233,14 @@ function handleMessage(session: Session, raw: string) {
     return;
   }
 
-  // cursor:leave — the pointer left this surface; remove it right away.
+  // cursor:leave fires when the pointer leaves this surface; remove it right away.
   if (message.type === 'cursor:leave') {
     session.surfaceId = message.surfaceId;
     broadcastCursorLeft(session.projectId, session.user.id, message.surfaceId, session);
     return;
   }
 
-  // cursor:move — broadcast only to users looking at the same surface.
+  // cursor:move broadcasts only to users looking at the same surface.
   session.surfaceId = message.surfaceId;
   const room = rooms.get(session.projectId);
   if (!room) return;

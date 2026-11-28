@@ -51,47 +51,41 @@ export const ar: Record<TranslationKey, string> = {
   'mcp.eyebrow': 'بروتوكول سياق النموذج',
   'mcp.title': 'اربط Kanbot بـ Claude',
   'mcp.description':
-    'يتضمّن Kanbot خادم MCP. اربطه مرة واحدة ليقرأ Claude مشاريعك ومهامك ويحدّثها نيابةً عنك.',
+    'يتضمّن Kanbot خادم MCP. اربطه بحسابك ليقرأ Claude المشاريع والمهام التي يستطيع هذا الحساب الوصول إليها فقط ويحدّثها.',
   'mcp.badgeTools': '10 أدوات',
-  'mcp.badgeTransports': 'نقلان',
-  'mcp.requirementsTitle': 'قبل أن تبدأ',
-  'mcp.requirementNode': 'Node.js 20 أو أحدث مثبّت على الجهاز نفسه.',
-  'mcp.requirementRepo': 'نسخة محلية من مستودع Kanbot.',
-  'mcp.requirementAccount': 'بريد حساب Kanbot الذي سيعمل Claude باسمه.',
-  'mcp.buildTitle': 'ابنِ الخادم',
-  'mcp.buildDescription':
-    'ثبّت الاعتماديات وترجم نقاط دخول MCP مرة واحدة. أعد البناء بعد أي تعديل على كود MCP.',
-  'mcp.buildStep1': 'افتح طرفية داخل المستودع.',
-  'mcp.buildStep2': 'ثبّت الاعتماديات وابنِ الخادم:',
-  'mcp.desktopTitle': 'Claude Desktop (stdio)',
+  'mcp.badgeTransports': 'طريقتان للاتصال',
+  'mcp.requirementsTitle': 'ما تحتاجه',
+  'mcp.requirementNode': 'Node.js 20 أو أحدث لـ Claude Desktop.',
+  'mcp.requirementDeployment': 'خادم Kanbot خلفي منشور لـ Claude Web.',
+  'mcp.requirementAccount': 'JWT من جلسة Kanbot لـ Claude Web. سيعمل Claude باسم المستخدم الموجود في هذا الرمز.',
+  'mcp.desktopTitle': 'Claude Desktop',
   'mcp.desktopDescription':
-    'يعمل بجانب Claude على الجهاز نفسه. لا يحتاج منفذ شبكة ولا مفتاح API.',
+    'يعمل على جهازك. أضف خادم MCP محليًا واضبط بريد حساب Kanbot في إعداداته.',
   'mcp.desktopStep1': 'افتح ملف إعدادات Claude Desktop:',
-  'mcp.desktopStep2':
-    'أضف خادم "kanbot" تحت "mcpServers" وضع مساراتك المطلقة وبريد حسابك:',
+  'mcp.desktopStep2': 'أضف هذا الخادم تحت "mcpServers" واستخدم مسارات مطلقة:',
   'mcp.desktopNote':
-    'استخدم المسار المطلق لـ node (نفّذ `which node`). أبقِ أي خوادم موجودة في الملف.',
-  'mcp.desktopStep3': 'أغلق Claude Desktop بالكامل ثم افتحه من جديد.',
-  'mcp.desktopStep4': 'ابدأ محادثة جديدة وافتح قائمة الأدوات وابحث عن "kanbot" مع 10 أدوات.',
-  'mcp.desktopStep5': 'اختبر الاتصال بالسؤال:',
-  'mcp.desktopPrompt': '«استخدم Kanbot لعرض مشاريعي.»',
-  'mcp.remoteTitle': 'Claude Web (Streamable HTTP)',
+    'استبدل `you@example.com` ببريد الحساب و`/absolute/path/to/Kanbot` بمجلد المشروع لديك. نفّذ `which node` لمعرفة مسار node. أبقِ أي خوادم أخرى موجودة في الملف.',
+  'mcp.desktopStep3': 'أعد تشغيل Claude Desktop.',
+  'mcp.desktopStep4':
+    'ابدأ محادثة جديدة وافتح قائمة الأدوات. يجب أن ترى "kanbot" مع 10 أدوات.',
+  'mcp.desktopStep5': 'جرّب هذا السؤال:',
+  'mcp.desktopPrompt': 'استخدم Kanbot لعرض مشاريعي.',
+  'mcp.remoteTitle': 'Claude Web',
   'mcp.remoteDescription':
-    'استخدم هذا الخيار عندما يعمل Claude في المتصفح. يبقى الخادم على جهازك ويفتح النفق وصولًا إليه عبر HTTPS.',
-  'mcp.remoteStep1': 'أضف إعدادات HTTP إلى server/.env:',
-  'mcp.remoteStep2': 'ولّد مفتاح API عشوائيًا وطويلًا:',
-  'mcp.remoteStep3': 'شغّل خادم MCP عبر HTTP واتركه يعمل:',
-  'mcp.remoteStep4': 'اعرض المنفذ 3001 عبر نفق:',
-  'mcp.remoteStep5': 'انسخ رابط النفق HTTPS وأضف إليه /mcp:',
-  'mcp.remoteStep6':
-    'في Claude افتح الإعدادات ← الموصلات ← إضافة موصل مخصص. سمّه "Kanbot" وألصق الرابط واختر "بدون تسجيل دخول" وأضف ترويسة الطلب هذه:',
+    'يعمل في المتصفح. يرسل Claude JWT الخاص بك مع كل طلب، لذلك يستخدم الخادم حسابك وصلاحياتك.',
+  'mcp.remoteStep1': 'انسخ رمز الوصول الخاص بك من Kanbot:',
+  'mcp.remoteStep2': 'استخدم نقطة MCP المنشورة. يجب أن يكون المسار `/mcp`:',
+  'mcp.remoteStep3':
+    'في Claude افتح الإعدادات ← الموصلات ← إضافة موصل مخصص. سمّه "Kanbot" وألصق الرابط واختر "بدون تسجيل دخول" ثم أضف الترويسات هذه:',
+  'mcp.remoteIdentityNote':
+    'الصق القيمة المنسوخة في `Authorization`. استخدم `X-Kanbot-MCP-Key` فقط إذا كان الخادم الخلفي يضبط `KANBOT_MCP_API_KEY`.',
   'mcp.remoteNote':
-    'تتغيّر روابط ngrok المجانية عند كل إعادة تشغيل. حدّث الموصل كلما تغيّر الرابط.',
+    'يعني 401 غالبًا أن الرمز منتهي الصلاحية. سجّل الدخول إلى Kanbot من جديد وانسخ قيمة جديدة.',
   'mcp.headerName': 'الترويسة',
   'mcp.headerValue': 'القيمة',
   'mcp.toolsTitle': 'ما يستطيع Claude فعله',
   'mcp.toolsDescription':
-    'يوفّر الخادم عشر أدوات. تتبع الكتابة قواعد الملكية نفسها المطبّقة في التطبيق.',
+    'يوفّر الخادم 10 أدوات. يستخدم الحساب المضبوط في Desktop أو الحساب الموجود في JWT على Web.',
   'mcp.toolsProjects': 'المشاريع',
   'mcp.toolsProjectsBody': 'عرض المشاريع وقراءتها وإنشاؤها وتحديثها وحذفها.',
   'mcp.toolsTodos': 'المهام',
@@ -99,12 +93,16 @@ export const ar: Record<TranslationKey, string> = {
     'عرض المهام وقراءتها وإنشاؤها وتحديثها وحذفها، بما في ذلك الحالة والأولوية والوسوم وإسناد الدورة.',
   'mcp.verifyTitle': 'تحقّق من الاتصال',
   'mcp.verifyBody':
-    'في محادثة جديدة اسأل «استخدم Kanbot لعرض مشاريعي». ظهور مشاريعك يعني أن الاتصال يعمل. أعد تحميل صفحة Kanbot لرؤية التغييرات التي يجريها Claude.',
+    'في محادثة جديدة اسأل "استخدم Kanbot لعرض مشاريعي". يجب أن تظهر فقط المشاريع المتاحة لهذا الحساب. أعد تحميل Kanbot لرؤية التغييرات التي يجريها Claude.',
   'mcp.troubleshootTitle': 'إذا لم يظهر الخادم',
   'mcp.troubleshootBody':
-    'تأكد من أن كل المسارات في الإعدادات مطلقة، وأعد تنفيذ البناء، واقرأ سجلات MCP في ~/.config/Claude/logs/. يجب إغلاق Claude Desktop بالكامل وإعادة فتحه بعد كل تغيير في الإعدادات.',
+    'يعني 401 أن JWT منتهي الصلاحية أو أن الخادم الخلفي يستخدم JWT_SECRET مختلفًا عن REST API. ويعني 404 أن مسار الرابط ليس /mcp. إذا لم تظهر مشاريع، فتحقّق من الحساب أو من DATA_FILE.',
   'mcp.copy': 'نسخ',
   'mcp.copied': 'تم النسخ',
+  'mcp.copyToken': 'نسخ الرمز',
+  'mcp.tokenMissing': 'سجّل الدخول إلى Kanbot أولًا',
+  'mcp.tokenHint':
+    'يتضمّن زر النسخ بادئة Bearer. الصق القيمة كاملة في صف Authorization أدناه. تعامل معها ككلمة مرور.',
   'mcp.snippetLabel': 'مقتطف كود',
 
   'pwa.install': 'تثبيت التطبيق',
@@ -140,7 +138,7 @@ export const ar: Record<TranslationKey, string> = {
   'auth.headlineA': 'أنجز الدورة،',
   'auth.headlineB': 'لا جدول البيانات.',
   'auth.description':
-    'خطّط العمل وحرّك البطاقات ودع Kanbot يتولى الملخصات. كل ما تحتاجه دورتك الشخصية في مكان هادئ واحد.',
+    'خطّط العمل وحرّك البطاقات ودع Kanbot يكتب الملخصات. تبقى دورتك في مكان واحد.',
   'auth.highlight1': 'قائمة المهام والدورات واللوحة في مكان واحد',
   'auth.highlight2': 'مساعد ذكي يصوغ ويخطط معك',
   'auth.highlight3': 'لوحة لا تقف في طريقك',
@@ -157,7 +155,7 @@ export const ar: Record<TranslationKey, string> = {
   'landing.headlineA': 'أنجز الدورة،',
   'landing.headlineB': 'لا جدول البيانات.',
   'landing.description':
-    'يحتفظ Kanbot بقائمة مهامك ودوراتك ولوحتك في مكان هادئ واحد، ثم يساعدك على التخطيط والتلخيص ودفع العمل قدمًا بمساعد ذكي يؤدّي دوره.',
+    'يحتفظ Kanbot بقائمة مهامك ودوراتك ولوحتك في مكان واحد. ويساعدك مساعده الذكي على التخطيط والتلخيص ودفع العمل قدمًا.',
   'landing.ctaPrimary': 'أنشئ مساحة عملك',
   'landing.ctaSecondary': 'شاهد كيف يعمل',
   'landing.trust1': 'مجاني للبدء',
@@ -179,7 +177,7 @@ export const ar: Record<TranslationKey, string> = {
   'landing.card5': 'أطلق الترويسة المدمجة',
   'landing.card6': 'أضف ملخص الذكاء الاصطناعي',
   'landing.featuresEyebrow': 'كل ما تحتاجه',
-  'landing.featuresTitle': 'مساحة عمل واحدة، بلا عمل زائد',
+  'landing.featuresTitle': 'مساحة عمل واحدة للمشروع كله',
   'landing.featuresDescription': 'الحلقة كاملة من الفكرة إلى الإنجاز، دون أداة ثانية.',
   'landing.feature1Title': 'قائمة المهام ← الدورة ← اللوحة',
   'landing.feature1Body': 'سجّل العمل مرة واحدة، ثم اسحبه إلى الدورة التي ستنجزه.',
@@ -196,7 +194,7 @@ export const ar: Record<TranslationKey, string> = {
     'أضف Kanbot إلى شاشتك الرئيسية؛ تبقى الصفحات التي فتحتها تعمل دون اتصال.',
   'landing.howEyebrow': 'كيف يعمل',
   'landing.howTitle': 'من صفحة فارغة إلى دورة منجزة',
-  'landing.howDescription': 'ثلاث خطوات، بلا تعقيد.',
+  'landing.howDescription': 'ثلاث خطوات للبدء.',
   'landing.step1Title': 'أنشئ مشروعًا',
   'landing.step1Body': 'امنح العمل اسمًا ومفتاحًا. يفتح Kanbot قائمة المهام.',
   'landing.step2Title': 'خطّط دورة',
@@ -216,7 +214,7 @@ export const ar: Record<TranslationKey, string> = {
     'تم إطلاق تخطيط اللوحة. السحب والإفلات مستقر؛ ما زال الخط الزمني يحتاج لتحسين تواريخ الاستحقاق.',
   'landing.aiCardFootnote': 'صاغه Kanbot · الآن',
   'landing.finalTitle': 'دورتك القادمة على بُعد نقرة',
-  'landing.finalBody': 'ابدأ بمشروع، وأضف المهام الأولى ودع اللوحة تتولى الباقي.',
+  'landing.finalBody': 'ابدأ بمشروع وأضف المهام الأولى. ثم تتولى اللوحة الباقي.',
   'landing.finalPrimary': 'أنشئ حسابك',
   'landing.finalSecondary': 'تسجيل الدخول',
   'landing.footerTagline': 'لوحة دورات شخصية مع مساعد ذكي.',
@@ -245,7 +243,7 @@ export const ar: Record<TranslationKey, string> = {
   'projectForm.icon': 'أيقونة المشروع',
   'projectForm.iconHint': 'الرمز الظاهر بجانب اسم المشروع.',
   'projectForm.keyHintCreate':
-    'اختياري — من 2 إلى 6 أحرف. اتركه فارغًا ليقترح Kanbot واحدًا من الاسم.',
+    'اختياري: من 2 إلى 6 أحرف. اتركه فارغًا ليقترح Kanbot واحدًا من الاسم.',
   'projectForm.keyHintEdit':
     'تغيير المفتاح يؤثر على المهام الجديدة فقط. تحتفظ المهام الحالية بمفتاحها الأصلي.',
 

@@ -361,8 +361,8 @@ export function TodoFormDialog({
               <div className="mt-2 rounded-md border border-border bg-background/70 px-2.5 py-2">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                   {improvement.source === 'mock'
-                    ? lt('Rule-based suggestion applied — not saved yet')
-                    : lt('AI suggestion applied — not saved yet')}
+                    ? lt('Rule-based suggestion applied; not saved yet')
+                    : lt('AI suggestion applied; not saved yet')}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-foreground">
                   {improvement.reasoning}
@@ -637,7 +637,7 @@ export function TodoFormDialog({
         }}
         onConfirm={() => void handleDelete()}
         title={lt('Delete {key}?', { key: todo.key })}
-        description={`“${todo.title}” — ${TODO_MESSAGES.deleteWarning}`}
+        description={`“${todo.title}”: ${TODO_MESSAGES.deleteWarning}`}
         confirmLabel={lt('Delete todo')}
         cancelLabel={lt('Keep todo')}
         loading={deleteTodo.isPending}

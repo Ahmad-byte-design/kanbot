@@ -17,7 +17,7 @@ import type {
 } from '../types/api.js';
 import { DEFAULT_PROJECT_STATUSES } from '../types/api.js';
 
-// ── Records (internal shapes — convert with serializers before sending) ──
+// ── Records (internal shapes; convert with serializers before sending) ──
 
 export interface UserRecord {
   id: string;
@@ -172,7 +172,7 @@ class JsonStore {
    * wrote the file after this process last read or wrote it.
    *
    * The API server keeps the data in memory, so without this an MCP-created
-   * project/todo stays invisible until a restart — and the next API write
+   * project/todo stays invisible until a restart, and the next API write
    * would overwrite it. Skipped while this process has pending writes, since
    * those changes are newer than what is on disk.
    *

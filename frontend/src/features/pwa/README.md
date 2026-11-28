@@ -11,7 +11,7 @@ This feature owns the runtime pieces:
 | `lib/register-sw.ts` | Thin re-export of `useRegisterSW` from `virtual:pwa-register/react`, so tests can mock one local module instead of Vite's virtual module. |
 | `hooks/use-install-prompt.ts` | `useSyncExternalStore` adapter plus a one-shot `install()` action. |
 | `hooks/use-online-status.ts` | `useSyncExternalStore` over the browser `online`/`offline` events. |
-| `components/install-app-button.tsx` | Compact icon or regular outline button. Uses the native prompt where available and opens numbered iOS “Add to Home Screen” steps otherwise. |
+| `components/install-app-button.tsx` | Compact icon or regular outline button. Uses the native prompt where available and opens numbered iOS "Add to Home Screen" steps otherwise. |
 | `components/pwa-status.tsx` | Global offline banner, update-available card and one-time offline-ready note. |
 
 ## Public API
@@ -27,7 +27,7 @@ nothing when the app is already installed or the browser cannot install it.
 
 ## Update flow
 
-`registerType` is `'prompt'` and Workbox does **not** skip waiting. When a new
+`registerType` is `'prompt'` and Workbox does not skip waiting. When a new
 service worker is installed and waiting:
 
 1. `useRegisterSW` reports `needRefresh`.

@@ -7,7 +7,7 @@ import { getOwnedGroup, projectsVisibleTo } from '../../services/access.service.
 import { getOwnedProject, getProject, now, toProjectWithStats } from '../../services/board.service.js';
 import { newGroup } from '../../services/group.service.js';
 import { DEFAULT_PROJECT_STATUSES, type ProjectStatus } from '../../types/api.js';
-import { resolveActingUser, toActingUserRef } from '../utils/context.js';
+import { toActingUserRef, type GetActingUser } from '../utils/context.js';
 import { withReadTransaction, withWriteTransaction } from '../utils/data.js';
 import { ok, runTool } from '../utils/result.js';
 import {
@@ -138,7 +138,7 @@ function updateProject(userId: string, projectId: string, body: UpdateProjectArg
     Object.assign(project, fields, { updatedAt: now() });
     // An auto group is this project's sharing container; keep its name in step.
     if (group?.auto && body.name) Object.assign(group, { name: body.name, updatedAt: now() });
-    // Existing todo keys keep their old prefix — keys never change.
+    // Existing todo keys keep their old prefix; keys never change.
   });
   return project;
 }
@@ -183,13 +183,13 @@ function deleteProject(userId: string, projectId: string): DeleteProjectResult {
 
 // ── Tool registration ───────────────────────────────────────────────────────
 
-export function registerProjectTools(server: McpServer): void {
+export function registerProjectTools(server: McpServer, getUser: GetActingUser): void {
   server.registerTool(
     'list_projects',
     {
       title: 'List projects',
       description:
-        'Return every Kanbot project the configured user can see, newest updated first, including todo counts, the active sprint and the user\'s access level.',
+        'Return every Kanbot project the authenticated user can see, newest updated first, including todo counts, the active sprint and the user\'s access level.',
       inputSchema: listProjectsInput,
       outputSchema: listProjectsOutput,
       annotations: { readOnlyHint: true, idempotentHint: true },
@@ -197,7 +197,7 @@ export function registerProjectTools(server: McpServer): void {
     async () =>
       runTool('list_projects', () =>
         withReadTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const projects = projectsVisibleTo(user.id)
             .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
             .map((project) => toProjectWithStats(project, user.id));
@@ -221,7 +221,7 @@ export function registerProjectTools(server: McpServer): void {
     async ({ projectId }) =>
       runTool('get_project', () =>
         withReadTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const project = getProject(user.id, projectId);
           return ok(
             { actingUser: toActingUserRef(user), project: toProjectWithStats(project, user.id) },
@@ -244,7 +244,7 @@ export function registerProjectTools(server: McpServer): void {
     async (args) =>
       runTool('create_project', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const project = createProject(user.id, args);
           return ok(
             { actingUser: toActingUserRef(user), project: toProjectWithStats(project, user.id) },
@@ -267,7 +267,7 @@ export function registerProjectTools(server: McpServer): void {
     async ({ projectId, ...fields }) =>
       runTool('update_project', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const project = updateProject(user.id, projectId, { projectId, ...fields });
           return ok(
             { actingUser: toActingUserRef(user), project: toProjectWithStats(project, user.id) },
@@ -290,7 +290,7 @@ export function registerProjectTools(server: McpServer): void {
     async ({ projectId }) =>
       runTool('delete_project', () =>
         withWriteTransaction(() => {
-          const user = resolveActingUser();
+          const user = getUser();
           const deleted = deleteProject(user.id, projectId);
           return ok(
             { actingUser: toActingUserRef(user), deleted },

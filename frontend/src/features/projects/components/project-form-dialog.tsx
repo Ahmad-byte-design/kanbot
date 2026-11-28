@@ -53,7 +53,7 @@ export function ProjectFormDialog({ mode, project, onClose }: ProjectFormDialogP
   const keyHelper = isEdit
     ? t('projectForm.keyHintEdit')
     : values.key === ''
-      ? lt('Leave blank — Kanbot will use {suggestion}.', { suggestion })
+      ? lt('Leave blank: Kanbot will use {suggestion}.', { suggestion })
       : t('projectForm.keyHintCreate');
 
   const close = () => {

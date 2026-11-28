@@ -6,7 +6,7 @@ interface ProjectEmptyStateProps {
   onCreate: () => void;
 }
 
-/** PRJ-1: the empty screen is an invitation, not a dead end. */
+/** PRJ-1: the empty screen invites the user to create a project. */
 export function ProjectEmptyState({ onCreate }: ProjectEmptyStateProps) {
   return (
     <div className="dot-grid relative overflow-hidden rounded-lg border border-border bg-card px-6 py-12 text-center sm:px-10">

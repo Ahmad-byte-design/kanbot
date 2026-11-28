@@ -12,6 +12,9 @@ import { log } from './logger.js';
 
 let warnedFallback = false;
 
+/** Supplies the acting Kanbot user for one MCP server/session. */
+export type GetActingUser = () => UserRecord;
+
 export interface ActingUserRef {
   id: string;
   name: string;

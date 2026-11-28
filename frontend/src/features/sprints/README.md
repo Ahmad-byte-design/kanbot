@@ -8,7 +8,7 @@ and is not modified here.
 
 | Path | Screen |
 |---|---|
-| `/projects/:projectId/backlog` | Backlog board **plus** the planned sprint shelf (SPR-1…SPR-3) |
+| `/projects/:projectId/backlog` | Backlog board plus the planned sprint shelf (SPR-1…SPR-3) |
 | `/projects/:projectId/board` | Active sprint board (SPR-4…SPR-6) |
 | `/projects/:projectId/sprints` | All sprints, active → planned → completed (SPR-7) |
 | `/projects/:projectId/sprints/:sprintId` | One sprint's report, todos and summary (SPR-7) |
@@ -30,35 +30,35 @@ route also highlights "Sprints", because it is part of the archive.
 
 ## Data flow
 
-- **Planned shelf.** The backlog page issues one `GET /projects/:id/todos` and
+- Planned shelf. The backlog page issues one `GET /projects/:id/todos` and
   groups the result by `sprintId`. Each planned section receives its own slice,
   so N planned sprints do not become N requests. Header counts and point totals
   come from the sprint's `stats` on `GET /projects/:id/sprints`.
-- **Board.** `GET /sprints/:id/todos` returns `{ sprint, columns }`. Columns are
+- Board. `GET /sprints/:id/todos` returns `{ sprint, columns }`. Columns are
   already ordered by the server. The header reads `sprint.stats` from the same
   response, so optimistic moves update progress immediately.
-- **Move.** `POST /todos/:id/move` accepts `{ sprintId?, status?, position }`.
+- Move. `POST /todos/:id/move` accepts `{ sprintId?, status?, position }`.
   Within a sprint, `order` is scoped to one status column: the dragged card is
   removed from its source column, the target column is inserted into at
   `position`, and both columns are renumbered `0..n-1`. `boardDropPosition`
   accounts for the removal when the drop stays in the same column.
-- **Board scroll.** The board can show 4 / 2 / 1 columns at large / medium /
+- Board scroll. The board can show 4 / 2 / 1 columns at large / medium /
   small widths and scrolls horizontally when a project has more statuses.
   Dragging near an edge uses the browser's native auto-scroll; after any move,
   `revealDelta` scrolls the destination column into view with the smallest
   possible horizontal delta. Only the board scroller moves, never the page, and
   the same physical maths works in RTL.
-- **Completion.** Unfinished todos move to the backlog (default) or a planned
+- Completion. Unfinished todos move to the backlog (default) or a planned
   sprint. The server snapshots the final numbers into `completedStats`, which
   the report prefers over live stats; `carriedOver` records the unfinished
   count.
-- **AI summary (AI-4).** The board header's **Summarize** action opens the AI
+- AI summary (AI-4). The board header's **Summarize** action opens the AI
   feature's summary dialog for the running sprint. The completion dialog also
   offers an optional **Generate AI summary** checkbox that fires the same
   request after the sprint closes. The report renders the saved summary through
   `SprintSummaryPanel`, which can generate or regenerate it. The request and
   cache writes live in `features/ai`.
-- **Cache.** `invalidateSprintDependents` refreshes the sprint list, project
+- Cache. `invalidateSprintDependents` refreshes the sprint list, project
   detail/list and the project's todo list. Completion and deletion also
   invalidate the backlog. Optimistic board moves keep the previous response in
   the mutation context and restore it on failure.

@@ -149,7 +149,7 @@ todosRouter.get('/todos/:todoId', (req, res) => {
 });
 
 /**
- * GET /todos/:todoId/analysis — articles, docs and repos about the todo's topic.
+ * GET /todos/:todoId/analysis: articles, docs and repos about the todo's topic.
  * Read-only and deterministic: safe to cache and to call in mock mode.
  */
 todosRouter.get('/todos/:todoId/analysis', (req, res) => {
@@ -162,7 +162,7 @@ todosRouter.get('/todos/:todoId/analysis', (req, res) => {
 });
 
 /**
- * PATCH /todos/:todoId/status — the only write a Group Member may perform.
+ * PATCH /todos/:todoId/status: the only write a Group Member may perform.
  * The body is strict: any field other than `status` is rejected.
  */
 todosRouter.patch('/todos/:todoId/status', (req, res) => {

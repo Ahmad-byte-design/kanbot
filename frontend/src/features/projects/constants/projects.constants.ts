@@ -39,7 +39,7 @@ export const PROJECT_MESSAGES = {
   get listDescription() { return lt('Every project holds one backlog, its sprints and the todos inside them. Pick up where you left off, or start something new.'); },
   get emptyTitle() { return lt('Your first board is one project away'); },
   get emptyDescription() { return lt('A project keeps the backlog, sprints and todos for one piece of work together. Create one and Kanbot opens its backlog.'); },
-  get keyHintCreate() { return lt('Optional — 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.'); },
+  get keyHintCreate() { return lt('Optional: 2 to 6 letters. Leave it blank and Kanbot suggests one from the name.'); },
   get keyHintEdit() { return lt('Changing the key only affects new todos. Existing todos keep the key they were created with.'); },
   get deleteWarning() { return lt('This also deletes every todo and sprint inside it. This cannot be undone.'); },
 } as const;

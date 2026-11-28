@@ -806,7 +806,7 @@ function searchLinks(todo: TodoRecord, sprintGoal: string): TodoResource[] {
   ];
 }
 
-/** GET /todos/:todoId/analysis — curated learning resources for one todo. */
+/** GET /todos/:todoId/analysis: curated learning resources for one todo. */
 export function analyzeTodo(todo: TodoRecord, sprintGoal?: string): TodoAnalysisResponse {
   const goal = sprintGoal?.trim() ?? '';
   const matches = matchTopics(todo, goal);

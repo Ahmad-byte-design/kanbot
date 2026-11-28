@@ -1,17 +1,17 @@
 # Kanbot MCP server
 
 A [Model Context Protocol](https://modelcontextprotocol.io) server that lets
-Claude manage Kanbot **projects** and **todos** through two transports:
+Claude manage Kanbot projects and todos through two transports:
 
-| Transport | Use case | Entry point | Command |
+| Transport | Use case | Entry point | Identity |
 |---|---|---|---|
-| **STDIO** | Claude Desktop on this machine | `src/mcp/index.ts` | `npm run mcp` |
-| **Streamable HTTP** | Claude Web via an ngrok tunnel | `src/mcp/http.ts` | `npm run mcp:http` |
+| **STDIO** | Claude Desktop on this machine | `src/mcp/index.ts` | Local account from `KANBOT_MCP_USER_EMAIL` / `KANBOT_MCP_USER_ID` |
+| **Streamable HTTP** | Claude Web / remote clients | `/mcp` on the backend | The signed-in user's Kanbot JWT |
 
-Both transports call the same `createKanbotMcpServer()` factory and expose the
-same 10 tools. They reuse the existing Express backend's JSON database
-(`server/data/db.json`), record types and domain helpers. Neither starts Express
-and neither creates a second database.
+Both transports register the same 10 tools through `createKanbotMcpServer()` and
+use the same JSON database (`DATA_FILE`, default `server/data/db.json`). The
+HTTP transport is co-located with the REST API in `src/index.ts`, so a deployed
+backend serves both `/api` and `/mcp` from one origin.
 
 ---
 
@@ -22,50 +22,117 @@ STDIO (Claude Desktop)
 ┌────────────────┐   JSON-RPC over stdin/stdout   ┌──────────────────────────┐
 │ Claude Desktop │ ─────────────────────────────> │ server/dist/mcp/index.js │
 └────────────────┘                                └────────────┬─────────────┘
+                                                               │ local account from env
                                                                │
-Streamable HTTP (Claude Web)                                   │
-┌────────────────┐   HTTPS    ┌─────────┐   HTTP    ┌──────────▼─────────────┐
-│  claude.ai     │ ─────────> │  ngrok  │ ────────> │ server/dist/mcp/http.js │
-└────────────────┘            └─────────┘           │ POST/GET/DELETE /mcp    │
-                                                    └──────────┬─────────────┘
-                                                               │
-                                              createKanbotMcpServer()
-                                              src/mcp/tools/*.ts
-                                              src/db/store.ts
-                                                               │ atomic read/write
-                                                               ▼
-                                                  server/data/db.json
-                                                               ▲
-                                                               │
-                                                  Express API (npm run dev)
+Streamable HTTP (Claude Web)                                  │
+┌────────────────┐   HTTPS    ┌──────────────────┐            │
+│  claude.ai     │ ─────────> │ Kanbot backend   │            │
+│                │            │ /api + /mcp      │            │
+└────────────────┘            └────────┬─────────┘            │
+                                       │ JWT user binding      │
+                                       └──────────┬────────────┘
+                                                  ▼
+                                      src/mcp/tools/*.ts
+                                      src/db/store.ts
+                                                  │ atomic read/write
+                                                  ▼
+                                            DATA_FILE (db.json)
 ```
 
 - **Transports:** STDIO for Claude Desktop; Streamable HTTP at `/mcp` for remote
   clients. The legacy HTTP+SSE transport and WebSockets are not used.
 - **One factory:** both entry points call the same tool registration code. There
   is no duplicated CRUD logic.
-- **Process:** each transport is independent of the Express API and can run while
-  the API is stopped.
-- **Database:** the same `data/db.json`, the same `Data` shape and the same
-  project/todo records. No schema changes and no second store.
+- **Per-user HTTP sessions:** every MCP session captures the user resolved from
+  its JWT. Later requests must carry a valid JWT for the same user.
+- **Database:** both transports and the REST API use the same `DATA_FILE`. Keep
+  that path on persistent storage in production.
 - **Logging:** stdout is reserved for the protocol (critical under STDIO). All
-  diagnostics go to **stderr**. Both entry points redirect accidental
-  `console.log` calls to stderr.
+  diagnostics go to **stderr**.
 
+---
 
-### Write safety
+## Authentication and identity
 
-The existing store writes with a temp file + rename, so a crash cannot leave a
-half-written `db.json`. The MCP layer adds:
+### Streamable HTTP (per user)
 
-1. a single in-process queue for every tool call;
-2. a cross-process `db.json.lock` file for writes;
-3. a reload of the current file **before** each read and write.
+Every `/mcp` request requires the user's Kanbot JWT:
 
-Together these prevent file corruption and stop the MCP process from writing an
-old snapshot over newer data. The JSON store is still designed for one writer at
-a time: avoid heavy simultaneous writes from the Express API and Claude. The
-atomic rename always protects file integrity.
+```http
+Authorization: Bearer <KANBOT_JWT>
+X-Kanbot-MCP-Key: <KANBOT_MCP_API_KEY>   # only when the service key is configured
+```
+
+- The JWT is verified with the **same `JWT_SECRET` as the REST API**.
+- The token's `sub` claim is resolved to a Kanbot user via `DATA_FILE`.
+- `KANBOT_MCP_API_KEY` is optional and is **only** a service-level gate sent in
+  `X-Kanbot-MCP-Key`. It is never treated as a user identity.
+- Each `Mcp-Session-Id` is bound to the user who initialized it. Requests with a
+  token for another user are rejected with `401`.
+- The token is verified on **every** POST/GET/DELETE request, not just during
+  initialization. Expired tokens return `401`; sign in again in the Kanbot UI
+  and copy a fresh token.
+
+The browser JWT is stored in `localStorage` under `auth-storage` → `state.token`.
+
+### STDIO (one local account)
+
+The local server has no browser session, so it uses an env-selected account:
+
+1. `KANBOT_MCP_USER_EMAIL`: recommended, e.g. `demo@kanbot.dev`.
+2. `KANBOT_MCP_USER_ID`: alternative UUID.
+3. If neither is set: the only account, or the oldest account in a multi-user
+   database (a warning is printed to stderr).
+
+Reads return projects the account can see. Writes require project ownership;
+group members get `FORBIDDEN`, matching the REST API.
+
+---
+
+## Deployment
+
+Serve `/mcp` from the same backend process; do not run a second MCP service in
+production. The backend `start` command (`node dist/index.js`) mounts the MCP
+handler at `/mcp` before the Express app handles the rest.
+
+Required environment on the backend:
+
+```dotenv
+NODE_ENV=production
+PORT=4000
+CLIENT_ORIGIN=https://YOUR-FRONTEND-ORIGIN
+JWT_SECRET=<same-strong-secret-used-by-the-app>
+JWT_EXPIRES_IN=7d
+DATA_FILE=/persistent/path/db.json
+# Optional service-level gate; clients send it as X-Kanbot-MCP-Key.
+KANBOT_MCP_API_KEY=<long-random-secret>
+```
+
+On the frontend deployment set:
+
+```dotenv
+VITE_API_URL=https://YOUR-BACKEND-ORIGIN/api
+```
+
+Important: remove `npm run seed` from the production build command. Seeding
+calls `db.reset()` and would wipe/recreate the production database on every
+deploy. Use:
+
+```bash
+npm ci --include=dev && npm run build
+```
+
+with start command `npm start`.
+
+The standalone HTTP entry point is still available for local development:
+
+```bash
+npm run mcp:http          # tsx
+node dist/mcp/http.js     # after npm run build
+```
+
+It defaults to `127.0.0.1:3001/mcp`. `MCP_HTTP_HOST` / `MCP_HTTP_PORT` only
+affect this standalone process; the co-located backend route uses `PORT`.
 
 ---
 
@@ -74,71 +141,30 @@ atomic rename always protects file integrity.
 ```text
 server/
 ├── src/
-│   ├── db/store.ts                  # + reload()/filePath (shared store)
+│   ├── index.ts                 # mounts /mcp on the main backend server
+│   ├── app.ts                   # Express /api app
+│   ├── db/store.ts              # shared JSON store
 │   └── mcp/
-│       ├── index.ts                 # STDIO entry point (env bootstrap)
-│       ├── server.ts                # createKanbotMcpServer() + 10 tools
-│       ├── http.ts                  # Streamable HTTP entry point + sessions
-│       ├── README.md                # this file
+│       ├── index.ts             # STDIO entry point (env bootstrap)
+│       ├── server.ts            # createMcpServer(getUser) + 10 tools
+│       ├── http.ts              # createMcpHandler() + standalone server
+│       ├── README.md            # this file
 │       ├── tools/
-│       │   ├── projects.ts          # 5 project tools
-│       │   └── todos.ts             # 5 todo tools
+│       │   ├── projects.ts      # 5 project tools
+│       │   └── todos.ts         # 5 todo tools
 │       ├── utils/
-│       │   ├── bootstrap.ts         # cwd-independent DATA_FILE/.env
-│       │   ├── context.ts           # acting user resolution
-│       │   ├── data.ts              # queue, lock, reload, flush
-│       │   ├── logger.ts            # stderr-only logger
-│       │   ├── result.ts            # structured success/error results
-│       │   └── validation.ts        # zod input/output schemas
+│       │   ├── bootstrap.ts     # cwd-independent DATA_FILE/.env
+│       │   ├── context.ts       # GetActingUser + STDIO resolver
+│       │   ├── data.ts          # queue, lock, reload, flush
+│       │   ├── logger.ts        # stderr-only logger
+│       │   ├── result.ts        # structured success/error results
+│       │   └── validation.ts    # zod input/output schemas
 │       └── __tests__/
-│           ├── mcp.test.ts          # node:test + in-memory MCP client
-│           └── http.test.ts         # real HTTP server + fetch
-├── data/db.json                     # unchanged database
-└── package.json                     # + mcp / mcp:http / test:mcp scripts
+│           ├── mcp.test.ts      # node:test + in-memory MCP client
+│           └── http.test.ts     # real HTTP server + fetch + JWT users
+├── data/db.json
+└── package.json
 ```
-
-TypeScript is used instead of `.js` because the whole backend is TypeScript
-(`NodeNext`, ESM, `tsx` for development).
-
----
-
-## Requirements
-
-- Node.js **20+** (the project requires `>=20`; tested on Node 22).
-- Claude Desktop for the STDIO transport, or Claude Web plus ngrok for the HTTP
-  transport.
-- Dependencies installed in `server/`:
-
-```bash
-cd /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server
-npm install
-```
-
-The only new dependency is `@modelcontextprotocol/sdk` (the official SDK). The
-HTTP transport uses the SDK's `StreamableHTTPServerTransport` plus Node's
-built-in `node:http`, so no Express server, CORS package or tunnel library is
-added.
-
----
-
-## Choosing the Kanbot account
-
-Kanbot data is per user. Both transports act as one account:
-
-1. `KANBOT_MCP_USER_EMAIL` — recommended, e.g. `demo@kanbot.dev`.
-2. `KANBOT_MCP_USER_ID` — alternative UUID.
-3. If neither is set: the only account, or the oldest account in a multi-user
-   database (a warning is printed to stderr).
-
-Set it in the Claude Desktop `env` block (STDIO), in the `server/.env` file
-(both transports), or in the shell before `npm run mcp:http`:
-
-```dotenv
-KANBOT_MCP_USER_EMAIL=demo@kanbot.dev
-```
-
-Reads only return projects the account can see. Writes require the account to
-own the project; a group member gets `FORBIDDEN`, matching the REST API.
 
 ---
 
@@ -146,7 +172,7 @@ own the project; a group member gets `FORBIDDEN`, matching the REST API.
 
 Exactly 10 tools, all with strict zod input schemas and declared output schemas.
 Every successful result includes a readable JSON text block and
-`structuredContent`.
+`structuredContent`, including an `actingUser` reference.
 
 ### Projects
 
@@ -170,7 +196,7 @@ Every successful result includes a readable JSON text block and
 
 ### Parameters
 
-**`list_projects`** — no parameters.
+**`list_projects`**: no parameters.
 
 **`get_project`**
 
@@ -201,7 +227,7 @@ Every successful result includes a readable JSON text block and
 | `projectId` | UUID | yes | — |
 | `confirm` | `true` | yes | Must be the boolean `true`. |
 
-**`list_todos`** — all optional:
+**`list_todos`**: all optional:
 
 | Field | Type | Notes |
 |---|---|---|
@@ -258,7 +284,7 @@ The process never exits because of a bad tool call.
 Build once (Claude Desktop launches the compiled entry point):
 
 ```bash
-cd /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server
+cd /absolute/path/to/Kanbot/server
 npm install
 npm run build
 ```
@@ -279,17 +305,9 @@ npm run mcp
 Do not add `console.log` to MCP code. Use the logger in
 `src/mcp/utils/logger.ts` (stderr).
 
----
+### Claude Desktop configuration (Ubuntu)
 
-## Claude Desktop configuration (Ubuntu)
-
-Config path:
-
-```text
-~/.config/Claude/claude_desktop_config.json
-```
-
-Working configuration for this checkout:
+Config path: `~/.config/Claude/claude_desktop_config.json`.
 
 ```json
 {
@@ -297,7 +315,7 @@ Working configuration for this checkout:
     "kanbot": {
       "command": "/usr/bin/node",
       "args": [
-        "/home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server/dist/mcp/index.js"
+        "/absolute/path/to/Kanbot/server/dist/mcp/index.js"
       ],
       "env": {
         "KANBOT_MCP_USER_EMAIL": "demo@kanbot.dev"
@@ -307,350 +325,132 @@ Working configuration for this checkout:
 }
 ```
 
-- `/usr/bin/node` is this machine's Node binary. If Claude Desktop cannot find
-  `node`, use its absolute path (`which node`).
-- The entry point is the **compiled** file. Run `npm run build` after changing
-  MCP source.
-- `KANBOT_MCP_USER_EMAIL` selects the Kanbot account. Change it to
-  `ahmad@gmail.com` if that is the account you use in the app.
-- `DATA_FILE` is optional. The MCP bootstrap resolves the default relative to
-  `server/`, not the launch directory, so `/tmp` and `$HOME` both work. To use a
-  different database, add `"DATA_FILE": "/absolute/path/to/db.json"` to `env`.
-
-### Merging into an existing config
-
-If `claude_desktop_config.json` already exists, keep every existing server and
-add `kanbot` under `mcpServers`:
-
-```json
-{
-  "mcpServers": {
-    "existing-server": {
-      "command": "...",
-      "args": ["..."]
-    },
-    "kanbot": {
-      "command": "/usr/bin/node",
-      "args": [
-        "/home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server/dist/mcp/index.js"
-      ],
-      "env": {
-        "KANBOT_MCP_USER_EMAIL": "demo@kanbot.dev"
-      }
-    }
-  }
-}
-```
-
-Back up the file first:
-
-```bash
-cp ~/.config/Claude/claude_desktop_config.json \
-   ~/.config/Claude/claude_desktop_config.json.bak
-```
-
-### Restart and verify
-
-1. Quit Claude Desktop completely (tray → **Quit**, or **File → Exit**). Closing
-   the window is not enough.
-2. Reopen Claude Desktop.
-3. Start a new chat and open the tools/connectors menu. `kanbot` should be listed
-   with **10 tools**.
-4. Ask:
-   - “Use kanbot to list my projects.”
-   - “Show the backlog todos for the Kanbot Web App project.”
-   - “Create a todo called ‘Test MCP’ in the Kanbot Web App project.”
-5. Check the Kanbot UI (refresh the page) to confirm the change is visible.
-
-If the server does not appear, run the entry point manually and read stderr:
-
-```bash
-/usr/bin/node /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server/dist/mcp/index.js
-```
-
-A healthy start prints something like this to stderr (and waits for input):
-
-```text
-[kanbot-mcp] ... INFO Kanbot MCP server ready on stdio (acting as demo@kanbot.dev).
-```
-
-MCP logs on Linux are under `~/.config/Claude/logs/`; Claude Desktop's
-**Developer** settings also expose a log viewer.
+- Use the absolute path to `node` (`which node`) and to the compiled entry point.
+- Set `KANBOT_MCP_USER_EMAIL` to the account Claude should act as.
+- `DATA_FILE` may be added to `env` as an absolute path. It defaults to
+  `server/data/db.json` resolved relative to the server folder.
+- Quit Claude Desktop completely and reopen it after any config change.
 
 ---
 
-## Remote transport: Streamable HTTP (Claude Web)
+## Streamable HTTP
 
-### STDIO vs Streamable HTTP
+### Claude Web connector
 
-| | STDIO | Streamable HTTP |
-|---|---|---|
-| Client | Claude Desktop, same machine | Claude Web / any remote MCP client |
-| Wire | JSON-RPC over stdin/stdout | JSON-RPC over HTTP `POST`/`GET`/`DELETE` |
-| Endpoint | process pipes | `http://127.0.0.1:3001/mcp` (or the ngrok HTTPS URL) |
-| Auth | OS process boundary; no token | `Authorization: Bearer $KANBOT_MCP_API_KEY` |
-| Sessions | one process = one connection | stateful, `Mcp-Session-Id` per client |
-| Start | `npm run mcp` | `npm run mcp:http` |
+1. Sign in to Kanbot in the browser and copy the JWT from
+   `localStorage` → `auth-storage` → `state.token`.
+2. Open Claude → **Settings** → **Connectors** → **Add custom connector**.
+3. Name it `Kanbot` and set the URL to the deployed backend origin plus `/mcp`,
+   for example `https://kanbot-33fq.onrender.com/mcp`.
+4. Choose **No sign in** and add request headers:
 
-Claude Web cannot reach `localhost`. Run the HTTP server locally and expose it
-with an HTTPS tunnel (ngrok below). The tunnel terminates TLS; the MCP server
-still listens only on `127.0.0.1`.
+   | Header | Value |
+   |---|---|
+   | `Authorization` | `Bearer <your Kanbot JWT>` |
+   | `X-Kanbot-MCP-Key` | `<KANBOT_MCP_API_KEY>` (only if configured on the backend) |
 
-### Configuration
+5. Start a new chat and ask "Use Kanbot to list my projects." You should see only
+   that account's projects.
 
-Add to `server/.env` (ignored by git):
+The JWT expires according to `JWT_EXPIRES_IN`; sign in again when a request
+returns `401`.
 
-```dotenv
-MCP_HTTP_HOST=127.0.0.1
-MCP_HTTP_PORT=3001
-KANBOT_MCP_API_KEY=replace-with-a-long-random-secret
-```
+### Standalone local server
 
-Generate the key with:
+For local testing only, run the separate HTTP process:
 
 ```bash
-openssl rand -hex 32
+npm run mcp:http
 ```
 
-`KANBOT_MCP_API_KEY` is **required**. The server refuses to start without it,
-logs only the key length (never the value), and returns `401 Unauthorized` for a
-missing or wrong `Authorization: Bearer ...` header. To remove a key from a
-terminal history, export it instead:
+Set `MCP_HTTP_HOST=127.0.0.1` and `MCP_HTTP_PORT=3001` in `server/.env`. Expose
+it with an HTTPS tunnel if Claude needs to reach it:
 
 ```bash
-export KANBOT_MCP_API_KEY="$(openssl rand -hex 32)"
+ngrok http 3001
 ```
-
-The acting account is still chosen by `KANBOT_MCP_USER_EMAIL` / `KANBOT_MCP_USER_ID`
-(exactly as for STDIO). Permissions are the same: reads return visible projects,
-writes require project ownership.
-
-### Run
-
-```bash
-cd /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server
-npm run mcp:http          # development (tsx)
-```
-
-or, after `npm run build`:
-
-```bash
-node dist/mcp/http.js
-```
-
-A healthy start prints to stderr:
-
-```text
-[kanbot-mcp] ... INFO Kanbot MCP Streamable HTTP listening on http://127.0.0.1:3001/mcp
-[kanbot-mcp] ... INFO Authentication: Authorization: Bearer <KANBOT_MCP_API_KEY> (64 chars loaded; value not logged).
-```
-
-Leave it running. `SIGINT`/`SIGTERM` closes every session and stops the listener.
 
 ### Test with curl
 
 All requests that expect a response need both content types in `Accept`.
 Responses are SSE (`event: message` / `data: {...}`) by default.
 
-1. Without a token → `401`:
-
 ```bash
-curl -i -X POST http://127.0.0.1:3001/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
-```
+export JWT='<your Kanbot JWT>'
+export SERVICE_KEY='<KANBOT_MCP_API_KEY>'
+export URL='https://YOUR-BACKEND-ORIGIN/mcp'
 
-2. Initialize and keep the `Mcp-Session-Id` response header:
-
-```bash
 curl -sS -D /tmp/kanbot-mcp-headers -o /tmp/kanbot-init \
-  -X POST http://127.0.0.1:3001/mcp \
+  -X POST "$URL" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY" \
+  -H "Authorization: Bearer $JWT" \
+  -H "X-Kanbot-MCP-Key: $SERVICE_KEY" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"curl","version":"1.0.0"}}}'
 
 SESSION=$(awk 'tolower($1)=="mcp-session-id:" {print $2}' /tmp/kanbot-mcp-headers | tr -d '\r')
-sed -n 's/^data: //p' /tmp/kanbot-init
-```
 
-3. Complete the handshake and list the tools:
-
-```bash
-curl -s -o /dev/null -X POST http://127.0.0.1:3001/mcp \
+curl -s -o /dev/null -X POST "$URL" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY" \
+  -H "Authorization: Bearer $JWT" \
+  -H "X-Kanbot-MCP-Key: $SERVICE_KEY" \
   -H "Mcp-Session-Id: $SESSION" \
   -d '{"jsonrpc":"2.0","method":"notifications/initialized"}'
 
-curl -sS -X POST http://127.0.0.1:3001/mcp \
+curl -sS -X POST "$URL" \
   -H 'Content-Type: application/json' \
   -H 'Accept: application/json, text/event-stream' \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY" \
+  -H "Authorization: Bearer $JWT" \
+  -H "X-Kanbot-MCP-Key: $SERVICE_KEY" \
   -H "Mcp-Session-Id: $SESSION" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_projects","arguments":{}}}' \
   | sed -n 's/^data: //p'
-```
 
-You should see the 10 tool names. A tool call uses the same shape:
-
-```bash
-curl -sS -X POST http://127.0.0.1:3001/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY" \
-  -H "Mcp-Session-Id: $SESSION" \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"list_projects","arguments":{}}}' \
-  | sed -n 's/^data: //p'
-```
-
-4. End the session (`200 OK`, after which the id returns `404`):
-
-```bash
-curl -i -X DELETE http://127.0.0.1:3001/mcp \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY" \
+curl -i -X DELETE "$URL" \
+  -H "Authorization: Bearer $JWT" \
+  -H "X-Kanbot-MCP-Key: $SERVICE_KEY" \
   -H "Mcp-Session-Id: $SESSION"
 ```
 
+Omit the `X-Kanbot-MCP-Key` header if no service key is configured.
+
 Supported status codes: `200` for requests, `202` for notifications, `400` for
-missing session IDs or malformed JSON-RPC, `401` for bad auth, `404` for unknown
-routes/sessions, `405` for unsupported methods, `413` for bodies over 1 MiB,
-`503` when 100 sessions are already open.
-
-### Expose with ngrok
-
-Install ngrok, authenticate once, then in a second terminal:
-
-```bash
-ngrok http 3001
-```
-
-Copy the `Forwarding` HTTPS URL, for example:
-
-```text
-https://a1b2-c3d4.ngrok-free.app -> http://localhost:3001
-```
-
-The MCP endpoint is:
-
-```text
-https://a1b2-c3d4.ngrok-free.app/mcp
-```
-
-Keep `npm run mcp:http` running in terminal 1 and `ngrok` in terminal 2. Free
-ngrok URLs change on every restart, so update the connector when the URL changes.
-No `ngrok` configuration file is required for this workflow.
-
-> The server binds to `127.0.0.1`, so only the local ngrok agent can reach it.
-> Do not change `MCP_HTTP_HOST` to `0.0.0.0` unless you intend to expose port
-> 3001 directly, and keep the API key enabled either way.
-
-### Connect Claude Web
-
-1. Open [claude.ai](https://claude.ai) → **Settings** → **Connectors** →
-   **Add custom connector** (the label may be “Add MCP server” depending on the
-   rollout).
-2. **Name:** `Kanbot`.
-3. **Remote MCP server URL:** `https://YOUR-NGROK-DOMAIN/mcp`
-4. Leave **Authentication** as **No sign in**.
-5. Under **Request headers**, add:
-
-   | Header | Value |
-   |---|---|
-   | `Authorization` | `Bearer YOUR_KANBOT_MCP_API_KEY` |
-
-6. Save, then start a new chat and ask:
-   - “Use Kanbot to list my projects.”
-   - “Show the todos in the Kanbot Web App project.”
-   - “Create a todo called ‘Test remote MCP’ in that project.”
-7. Refresh the Kanbot UI to confirm the change is visible.
-
-If the connector fails, verify the tunnel first:
-
-```bash
-curl -i https://YOUR-NGROK-DOMAIN/mcp \
-  -H 'Content-Type: application/json' \
-  -H 'Accept: application/json, text/event-stream' \
-  -H "Authorization: Bearer $KANBOT_MCP_API_KEY"
-```
-
-A `400` with “no valid session ID” or “Server not initialized” means the tunnel
-and auth are working; the client just has not initialized yet. A `401` means the
-header is missing or the key does not match. A `404` usually means the path is
-not exactly `/mcp`.
-
-> ngrok's free browser interstitial applies to browser-like HTML requests, not
-> to MCP JSON-RPC traffic. If a tool call is redirected to an HTML warning page,
-> send the request with the `ngrok-skip-browser-warning: true` header as well.
+missing session IDs or malformed JSON-RPC, `401` for bad JWT/service key or a
+session belonging to another user, `404` for unknown routes/sessions, `405` for
+unsupported methods, `413` for bodies over 1 MiB, `503` when 100 sessions are
+already open.
 
 ---
 
 ## Testing
 
-The MCP suite uses the official client over an in-memory transport. It never
-touches `data/db.json` (it writes a fixture to an OS temp directory).
+The MCP suites use throwaway temp databases; neither modifies `data/db.json`.
 
 ```bash
-cd /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server
+cd /absolute/path/to/Kanbot/server
 npm run test:mcp
 npm run typecheck
 npm run smoke      # REST API regression suite, also on a temp DB
+npm run build
 ```
 
-`test:mcp` covers:
+`mcp.test.ts` covers all 10 tools, CRUD lifecycles, validation, filtering,
+concurrency, owner-only writes, misconfigured STDIO user, invalid JSON and
+simulated write failures.
 
-- all 10 tools and their advertised output schemas;
-- list → get → create → read → update → verify → delete → verify-absent for
-  projects and todos;
-- invalid UUIDs, missing records, missing required fields, wrong types;
-- story-point and status validation, invalid sprint relationships;
-- filtering by project, sprint, status, type and search;
-- project deletion cascading todos and removing the auto group;
-- 8 concurrent writes with unique todo keys;
-- owner-only writes vs. group-member reads;
-- a misconfigured acting user;
-- invalid JSON in `db.json`;
-- a simulated database write failure (the process keeps serving).
+`http.test.ts` starts the real HTTP server and verifies:
 
-The HTTP suite (`src/mcp/__tests__/http.test.ts`) starts the real server on an
-ephemeral port and verifies:
-
-- default host/port (`127.0.0.1:3001`) and the `/mcp` path;
-- startup refusal when `KANBOT_MCP_API_KEY` is empty;
-- `401` for missing and invalid bearer tokens on POST/GET/DELETE;
-- initialization, `Mcp-Session-Id` issuance and `notifications/initialized`;
-- `tools/list` returning exactly the 10 tools;
-- a full `create_todo` → `get_todo` → `update_todo` → `delete_todo` tool flow;
-- two independent sessions and cleanup after `DELETE`;
-- `404` for unknown sessions and unknown routes;
-- the GET SSE stream;
-- `405` for unsupported methods, `-32700` for invalid JSON, `-32000` for a
-  non-initialize request without a session, and JSON-RPC errors for unknown
-  methods.
-
-Both suites use throwaway temp databases; neither modifies `data/db.json`.
-
-Manual end-to-end check over real stdio:
-
-```bash
-cd /home/ahmad-al-hussien-al-hasan/Desktop/Productions/Kanbot/server
-node --input-type=module -e "
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
-const t = new StdioClientTransport({
-  command: '/usr/bin/node',
-  args: ['dist/mcp/index.js'],
-  env: { ...process.env, KANBOT_MCP_USER_EMAIL: 'demo@kanbot.dev' }
-});
-const c = new Client({ name: 'check', version: '1.0.0' });
-await c.connect(t);
-console.log((await c.listTools()).tools.map(t => t.name).join(', '));
-console.log((await c.callTool({ name: 'list_projects', arguments: {} })).structuredContent.count, 'projects');
-await c.close();
-"
-```
+- default host/port and `/mcp` path;
+- optional service key behavior;
+- `401` for missing, invalid and expired JWTs on POST/GET/DELETE;
+- session initialization and exactly 10 advertised tools;
+- CRUD tool calls acting as the JWT user;
+- per-user project/todo isolation;
+- session binding to the JWT user and rejection of other users;
+- JWT verification on every request, not only initialization;
+- multiple sessions, cleanup, unknown sessions/routes, SSE GET, `405`, parse
+  errors, non-initialize requests and unknown methods.
 
 ---
 
@@ -658,29 +458,18 @@ await c.close();
 
 | Symptom | Cause / fix |
 |---|---|
-| `SyntaxError: Unexpected token ... is not valid JSON` | Something wrote to stdout. Use stderr (`console.error` / `logger`) in MCP code. Remove third-party `console.log` calls. |
-| Server not listed in Claude | Invalid JSON in the config, wrong absolute path, or Claude was not fully restarted. Validate with `node -e "JSON.parse(require('fs').readFileSync(process.env.HOME + '/.config/Claude/claude_desktop_config.json'))"`. |
-| `spawn node ENOENT` | GUI apps may not inherit your shell `PATH`. Use `/usr/bin/node` or the output of `which node`. |
-| `Cannot find module '.../dist/mcp/index.js'` | Run `npm run build` in `server/`. |
-| `Cannot find package '@modelcontextprotocol/sdk'` | Run `npm install` in `server/`. |
-| `No Kanbot user has the email "..."` | Set `KANBOT_MCP_USER_EMAIL` to an account that exists in `data/db.json`. |
-| `Project not found` / `Todo not found` | Wrong id, or the configured account cannot see that record (personal projects are private). |
-| `FORBIDDEN` | The account is a group member, not the project owner. Reads still work; only the owner can write. |
-| `The Kanbot database is busy` | Another process holds `db.json.lock`. Wait a few seconds. If no Kanbot process is running, remove a stale `data/db.json.lock` (only when no process is writing). |
-| `Cannot read the Kanbot database ... invalid JSON` | Restore `data/db.json` from a backup or re-seed (`npm run seed`). The MCP process reports the error but stays alive. |
-| `EACCES` | The Claude Desktop user cannot read/write `server/data/db.json`. Fix permissions. |
-| Changes disappear | The Express API holds its own in-memory snapshot and may write it later. Stop `npm run dev` while mutating through Claude, or let one process be the writer. File corruption is still prevented by atomic writes and the lock. |
-| HTTP: `KANBOT_MCP_API_KEY is required` | Add the key to `server/.env` or export it before `npm run mcp:http`. The server deliberately refuses to run unauthenticated. |
-| HTTP: `401 Unauthorized` | The `Authorization: Bearer <key>` header is missing, misspelled, or the key differs from `KANBOT_MCP_API_KEY`. Compare lengths, not values, in logs; keys are never logged. |
-| HTTP: `EADDRINUSE` on port 3001 | Another process (possibly an older `mcp:http`) owns the port. Stop it, or set `MCP_HTTP_PORT` to another value and update the ngrok command. |
-| HTTP: connection refused from Claude Web | `npm run mcp:http` or the ngrok tunnel is not running. `localhost` URLs never work in Claude Web; use the `https://...ngrok.../mcp` URL. |
-| HTTP: ngrok URL stopped working | Free ngrok URLs change on every restart. Update the connector URL in Claude. |
-| HTTP: `404` from the connector | The URL path must be exactly `/mcp` (for example `https://xxx.ngrok-free.app/mcp`), and the route is case-sensitive. |
-| HTTP: `404 Session not found` | The session expired (30 min idle), the server restarted, or the client sent an old `Mcp-Session-Id`. Reconnect/re-initialize. |
-| HTTP: `400 Bad Request: no valid session ID` | A non-initialize JSON-RPC request was sent without `Mcp-Session-Id`. Initialize first and send the returned session id on every later request. |
-| HTTP: HTML ngrok warning page instead of JSON-RPC | Add the `ngrok-skip-browser-warning: true` request header in the connector. |
-| HTTP: `413` | The JSON body exceeds 1 MiB. MCP arguments should be far smaller. |
-| HTTP: `503 Too many open sessions` | 100 sessions are open. Restart the server or close old clients with `DELETE /mcp`. |
+| HTTP `401` with `WWW-Authenticate: Bearer` | JWT missing, expired, signed with a different `JWT_SECRET`, or the user no longer exists. Copy a fresh JWT from the Kanbot UI. |
+| HTTP `401` after a successful JWT check | Wrong/missing `X-Kanbot-MCP-Key` while `KANBOT_MCP_API_KEY` is configured. |
+| HTTP `401` on a later request with the same session | The JWT belongs to a different user than the one that initialized `Mcp-Session-Id`. Reinitialize. |
+| HTTP `404` from the connector | The endpoint path must be exactly `/mcp` on the backend origin. |
+| `404 Session not found` | Session expired (30 min idle), backend restarted, or stale `Mcp-Session-Id`. Reconnect. |
+| `400 Bad Request: no valid session ID` | A non-initialize request was sent without a session. Initialize first. |
+| No projects appear | The JWT belongs to a different account, or MCP points at a different `DATA_FILE`. |
+| `FORBIDDEN` | The acting user is a group member, not the project owner. Reads still work. |
+| STDIO `No Kanbot user has the email "..."` | Set `KANBOT_MCP_USER_EMAIL` to an account that exists in `DATA_FILE`. |
+| `Cannot find module .../dist/mcp/index.js` | Run `npm run build` in `server/`. |
+| `EADDRINUSE` on port 3001 | Another local `mcp:http` process owns the port. In production the co-located route uses `PORT`, not 3001. |
+| Changes disappear | Multiple processes are writing different snapshots. Keep REST and MCP on the same `DATA_FILE` and avoid concurrent writers. |
 
 ---
 
@@ -688,36 +477,28 @@ await c.close();
 
 - The STDIO server has **no network listener**; it is reachable only by the
   client that launches it.
-- The HTTP server binds to `127.0.0.1` by default and requires a bearer token on
-  every `/mcp` request. Tokens are compared in constant time, never logged and
-  never returned by a tool. Without `KANBOT_MCP_API_KEY` it refuses to start.
-- Each HTTP agent session gets its own `McpServer`; sessions are capped at 100,
-  removed on `DELETE`/transport close, and swept after 30 minutes idle.
+- Every `/mcp` request verifies the Kanbot JWT with the REST API's secret. Each
+  session is bound to one user and capped at 100 active sessions, swept after
+  30 minutes idle.
+- `KANBOT_MCP_API_KEY` is optional and sent in `X-Kanbot-MCP-Key`; it is never
+  used as user identity. Generate it with `openssl rand -hex 32` and treat it
+  like a password.
 - No tool accepts a file path. `DATA_FILE` comes from the environment only.
 - All arguments are validated by strict zod object schemas; unknown fields,
   malformed UUIDs, wrong types and missing required fields are rejected before
   any domain code runs.
-- Results include only Kanbot records. Password hashes, JWT secrets and other
-  environment values are never returned or logged.
+- Results include only Kanbot records visible to the JWT user. Password hashes,
+  JWT secrets and environment values are never returned or logged.
 - Delete tools require the literal boolean `confirm: true`.
 - Writes enforce the same ownership rules as the REST API.
-- Keep `claude_desktop_config.json` and `server/.env` readable only by your user
-  (`chmod 600`). Treat the API key like a password and rotate it if the ngrok
-  URL or key is ever exposed.
-- ngrok terminates TLS; the MCP server itself speaks plain HTTP on loopback.
-  Anyone with both the tunnel URL and the API key can act as the configured
-  Kanbot user, so stop ngrok when you are done.
 
 ## Limitations
 
 - STDIO and Streamable HTTP only. The legacy HTTP+SSE transport, WebSockets and
   OAuth are intentionally not implemented.
-- The HTTP transport is stateful and in-memory: sessions do not survive a
-  restart, and it is intended for one local process behind one tunnel, not for
-  horizontal scaling.
-- Sprint tools are not exposed; todos can still reference an existing open
-  sprint through `sprintId` / `list_todos`.
-- The JSON store is a single-writer design. Use it for local, low-concurrency
-  work; it is not a replacement for a transactional database.
-- `list_projects` and `list_todos` return full records. Use filters to keep the
-  result small when Claude does not need everything.
+- HTTP sessions are in-memory: they do not survive a backend restart and are not
+  shared across multiple backend instances.
+- MCP tools do not include sprint management; todos can reference an existing
+  open sprint through `sprintId` / `list_todos`.
+- The JSON store is a single-writer design. Use persistent storage and keep one
+  writer process where possible; it is not a transactional database.

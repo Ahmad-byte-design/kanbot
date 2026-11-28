@@ -15,13 +15,13 @@ interface TodoResponse {
 }
 
 export const todosService = {
-  /** GET /projects/:id/todos?sprintId=backlog — ordered by `order`. */
+  /** GET /projects/:id/todos?sprintId=backlog: ordered by `order`. */
   listBacklog(projectId: string): Promise<TodoListResponse> {
     return request<TodoListResponse>('GET', `/projects/${projectId}/todos?sprintId=backlog`);
   },
 
   /**
-   * GET /projects/:id/todos — every todo in the project, ordered by sprint
+   * GET /projects/:id/todos: every todo in the project, ordered by sprint
    * then status/order. The backlog page groups it for the planned sections.
    */
   listProject(projectId: string): Promise<TodoListResponse> {
@@ -56,7 +56,7 @@ export const todosService = {
     return request<TodoResponse>('POST', `/todos/${todoId}/move`, input);
   },
 
-  /** GET /todos/:id/analysis — curated articles, docs and repos for this todo. */
+  /** GET /todos/:id/analysis: curated articles, docs and repos for this todo. */
   analyze(todoId: string): Promise<TodoAnalysisResponse> {
     return request<TodoAnalysisResponse>('GET', `/todos/${todoId}/analysis`);
   },

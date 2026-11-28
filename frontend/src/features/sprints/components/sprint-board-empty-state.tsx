@@ -10,8 +10,8 @@ interface SprintBoardEmptyStateProps {
 }
 
 /**
- * SPR-4: without a running sprint the board is not an error — it is the pause
- * between sprints. Point people at the backlog, and at the history if there is
+ * SPR-4: without a running sprint the board shows the pause between sprints,
+ * not an error. Point people at the backlog, and at the history if there is
  * already something to read.
  */
 export function SprintBoardEmptyState({ projectId, plannedCount }: SprintBoardEmptyStateProps) {

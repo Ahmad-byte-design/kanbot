@@ -3,10 +3,10 @@ import { Fragment, type ReactNode } from 'react';
 /**
  * A deliberately small Markdown renderer for assistant replies.
  *
- * It covers what the API actually produces — headings, emphasis, inline and
- * fenced code, links, quotes, ordered/unordered lists and rules — and builds
- * React elements instead of injecting HTML, so model output can never become a
- * script tag. Anything it does not understand stays visible as plain text.
+ * It covers what the API produces (headings, emphasis, inline and fenced code,
+ * links, quotes, ordered/unordered lists and rules) and builds React elements
+ * instead of injecting HTML, so model output can never become a script tag.
+ * Anything it does not understand stays visible as plain text.
  */
 
 const INLINE_PATTERN =
